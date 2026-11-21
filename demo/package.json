@@ -1,0 +1,8 @@
+{
+  "name": "mini-synth-demo",
+  "private": true,
+  "type": "module",
+  "description": "Nagrywanie demo Mini Synth do MP4",
+  "scripts": { "nagraj": "node nagraj.mjs" },
+  "dependencies": { "playwright-core": "1.48.2" }
+}

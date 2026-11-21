@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Synth</title>
+<style>
+  /* Wygląd wg projektu w Figmie „mini-synth” (skeuomorfizm).
+     Urządzenie ma stały rozmiar 1020×878 (jak ramka w Figmie) i jest skalowane do okna w JS. */
+  /* Inter (wersja zmienna, wagi 100–900) z repo: vendor/inter, licencja OFL */
+  @font-face {
+    font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(vendor/inter/InterVariable.woff2) format("woff2");
+  }
+  :root {
+    --body: #f36f33;        /* obudowa */
+    --page: #f7d9cc;        /* tło ramki w Figmie */
+    --ink: #000;
+    --led: #00ff94;         /* zielone podświetlenie (LED, wypełnienie suwaków, aktywna fala) */
+    --well: #181818;        /* wgłębienia: tory suwaków, ekran */
+    /* Obrys wyżłobienia w obudowie (z Figmy): pomarańcz #F34E02 + biały gradient 30%→10%,
+       jaśniejszy na dolnej krawędzi, bo tam pada światło */
+    --groove-edge: linear-gradient(to top, rgba(255,255,255,.3), rgba(255,255,255,.1)) border-box,
+                   linear-gradient(#f34e02, #f34e02) border-box;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--page);
+    font: 700 12px/1 Inter, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px; overflow-x: hidden;
+  }
+
+  /* Skalowanie: zewnętrzny box ma przeskalowany rozmiar, wewnętrzny ma rozmiar z Figmy */
+  .stage { position: relative; flex: none; }
+  .device {
+    position: absolute; left: 0; top: 0; width: 1020px; height: 878px;
+    transform-origin: 0 0; border-radius: 12px; overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  .abs { position: absolute; }
+  .cover-back { left: 0; top: 23px; width: 1020px; height: 855px; background: var(--body); border-radius: 12px; }
+  .cover { left: -7.24px; top: 0; width: 1054.4px; height: 887.2px; pointer-events: none; }
+
+  .logo { left: 128.5px; top: 12px; transform: translateX(-50%); font-size: 32px; white-space: nowrap; letter-spacing: -0.01em; }
+
+  /* ---------- Sekcje (ramka 3 px + czarny pasek z tytułem) ---------- */
+  .section { border: 3px solid #000; border-radius: 12px; }
+  .section > h2 {
+    position: absolute; left: -3px; right: -3px; top: -3px; height: 23px; margin: 0;
+    background: #000; color: #fff; border-radius: 12px 12px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; letter-spacing: 1.56px; text-transform: uppercase;
+  }
+  /* Wiersz: etykieta | suwak | wartość (pozycje z Figmy, względem wnętrza sekcji) */
+  .row { position: absolute; width: 202px; height: 33.33px; }
+  .row .lbl { position: absolute; left: 0; top: 5px; white-space: nowrap; }
+  .row .val { position: absolute; right: 0; top: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .row .hs  { position: absolute; left: 77px; top: 0; }
+
+  /* Ukryte natywne kontrolki: trzymają stan, dają klawiaturę i dostępność */
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
+
+  /* ---------- Gałka suwaka (Component 19): proporcje w %, więc działa w obu rozmiarach ---------- */
+  .knob { position: absolute; pointer-events: none; }
+  .knob .body {
+    position: absolute; left: 21.43%; right: 21.43%; top: 12%; bottom: 32%; border-radius: 56px;
+    background: linear-gradient(90deg, rgba(0,0,0,.138) 0%, rgba(242,242,242,.024) 18%, rgba(0,0,0,.192) 40%, rgba(0,0,0,.6) 100%), #171717;
+    box-shadow: 20px 29px 10px rgba(0,0,0,.02), 13px 19px 9px rgba(0,0,0,.15), 7px 10px 8px rgba(0,0,0,.5),
+                3px 5px 6px rgba(0,0,0,.85), 1px 1px 3px rgba(0,0,0,.98);
+  }
+  /* Kapturek: obrys 1 px wewnątrz, biały gradient (98% → 0) przy kryciu 30%, światło od góry */
+  .knob .cap {
+    position: absolute; left: 21.43%; right: 21.43%; top: 12%; bottom: 40%; border-radius: 36px;
+    border: 1px solid transparent;
+    background: linear-gradient(160deg, #222 13%, #2e2e2e 100%) padding-box,
+                linear-gradient(to bottom, rgba(255,255,255,.29), rgba(255,255,255,0) 100%) border-box;
+  }
+  /* Dioda: gradient czarny → zielony (w Figmie widać z niego ~45–97%), obrys 2 px na zewnątrz, zielona poświata */
+  .knob .led {
+    position: absolute; left: 40.48%; right: 40.48%; top: 28%; bottom: 56%; border-radius: 36px;
+    background: linear-gradient(95deg, rgb(0,115,67), rgb(0,247,144));
+    box-shadow: 0 0 0 2px rgba(0,0,0,.15), 7px -4px 12px rgba(1,236,137,.48), inset 0 0 4px rgba(255,255,255,.4);
+    transition: box-shadow .12s, filter .12s;
+  }
+  /* Chwycona gałka: lekko „dociśnięta” (krótszy cień), dioda jaśniej świeci */
+  .grab .knob { transform: translate(.5px, .5px); }
+  .grab .knob .led { filter: brightness(1.25); box-shadow: 0 0 0 2px rgba(0,0,0,.15), 0 0 8px rgba(1,236,137,.8), 7px -4px 12px rgba(1,236,137,.6), inset 0 0 4px rgba(255,255,255,.5); }
+
+  /* ---------- Suwak poziomy (komponent „slider”, 68×33) ---------- */
+  .hs { width: 68px; height: 33.33px; cursor: pointer; touch-action: none; }
+  /* Tor jest w Figmie obrócony o 180°, więc wewnętrzny cień idzie od dołu */
+  .hs .track, .hs .fill {
+    position: absolute; left: 10px; top: 9px; height: 8px; border-radius: 20px; border: 1px solid transparent;
+    box-shadow: inset 0 -12px 16px rgba(0,0,0,.25);
+  }
+  .hs .track { width: 58px; background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge); }
+  .hs .fill  { width: 0; background: linear-gradient(var(--led), var(--led)) padding-box, var(--groove-edge); }
+  .hs .knob  { left: 0; top: -1px; width: 28px; height: 33.33px; }
+
+  /* ---------- Suwak pionowy (Volume, Waveform; 42×108) ---------- */
+  .vs { position: absolute; width: 42px; height: 108px; cursor: pointer; touch-action: none; }
+  .vs .track {
+    position: absolute; left: 11px; top: 12px; width: 20px; height: 96px; border-radius: 20px;
+    border: 1px solid transparent;
+    background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge);
+    box-shadow: inset 0 12px 16px rgba(0,0,0,.25);
+  }
+  .vs .slot {
+    position: absolute; left: 15px; top: 17px; width: 12px; height: 86px; border-radius: 80px;
+    background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.09);
+  }
+  /* Zielone wypełnienie tylko w wewnętrznym torze (szczelina 12 px z obrysem 1 px → 10 px w środku):
+     od dna szczeliny (y = 102) do środka gałki */
+  .vs .fill {
+    position: absolute; left: 16px; bottom: 6px; width: 10px; height: 0; border-radius: 80px;
+    background: var(--led);
+    box-shadow: inset 0 6px 8px rgba(0,0,0,.25), 0 0 4px rgba(0,255,148,.35);
+  }
+  .vs .knob { left: 0; top: 0; width: 42px; height: 50px; }
+
+  /* Fokus: widoczna obwódka wokół kontrolki */
+  .sr:focus-visible + .hs .track, .sr:focus-visible + .vs .track,
+  .wave:focus-within .vs .track { outline: 2px solid #000; outline-offset: 2px; }
+
+  /* ---------- Wybór fali: ikony zawsze widoczne, wybrana świeci na zielono ---------- */
+  .wave .opt { position: absolute; left: 132px; height: 15px; display: flex; align-items: center; cursor: pointer; }
+  /* Ikony to SVG w kodzie (te same ścieżki co assets/wave-*.svg), kolor przez currentColor:
+     maski CSS z plikami nie działają, gdy strona jest otwarta prosto z dysku (file://) */
+  .wave .opt svg { position: absolute; overflow: visible; color: #000; transition: color .12s, filter .12s; }
+  .wave .opt span { position: absolute; left: 34px; top: 0; white-space: nowrap; }
+  .wave input:checked + .opt svg { color: var(--led); filter: drop-shadow(0 0 3px rgba(0,255,148,.7)); }
+
+  /* ---------- Ekran (oscyloskop) ---------- */
+  .display {
+    left: 217px; top: 88px; width: 218px; height: 104px; border-radius: 20px; overflow: hidden;
+    border: 1px solid transparent;
+    background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge);
+    box-shadow: inset 0 -12px 16px rgba(0,0,0,.25);
+  }
+  .display canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ---------- Klawiatura ---------- */
+  .keybed { left: 20px; top: 432px; width: 980px; height: 388.24px; background: #1d1d1d; border-radius: 6.26px; touch-action: none; }
+  .key { position: absolute; cursor: pointer; }
+  .key img { position: absolute; pointer-events: none; display: block; max-width: none; }
+  .key.white { top: 6.26px; width: 93.93px; height: 375.72px; z-index: 1; }
+  .key.white img { left: -16.44px; top: -14.88px; width: 353.02px; height: 675.01px; }
+  .key.white::after {        /* podświetlenie wciśniętego klawisza */
+    content: ""; position: absolute; inset: 0; border-radius: 4px; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,255,148,0) 55%, rgba(0,255,148,.55));
+    opacity: 0; transition: opacity .06s;
+  }
+  .key.white.on img { transform: translateY(2px); }
+  .key.white.on::after { opacity: 1; }
+
+  .key.black {
+    top: 0; width: 59.49px; height: 247.35px; z-index: 2; border-radius: 3.13px; overflow: hidden;
+    filter: drop-shadow(97px 142px 24px rgba(0,0,0,.01)) drop-shadow(62px 91px 22px rgba(0,0,0,.06))
+            drop-shadow(35px 51px 19px rgba(0,0,0,.19)) drop-shadow(16px 23px 14px rgba(0,0,0,.32))
+            drop-shadow(4px 5.5px 7.4px rgba(0,0,0,.37));
+  }
+  .key.black .base { position: absolute; left: 0; top: 0; right: .49px; bottom: .35px; background: linear-gradient(to bottom, #4c4c4c 89.6%, #2e2e2e); }
+  .key.black .bl { left: 0; top: 1.1px; width: 12.52px; height: 249.37px; }
+  .key.black .br { left: 48.61px; top: 1.1px; width: 12.52px; height: 249.37px; transform: scaleX(-1); }
+  .key.black .face {
+    position: absolute; left: 12.35px; top: 12.52px; width: 37.57px; height: 212.91px;
+    border: .78px solid rgba(255,255,255,.09);
+    background: linear-gradient(187deg, rgba(0,0,0,.2) 71.67%, rgba(255,255,255,.196) 71.65%, rgba(255,255,255,0) 153%), #555;
+  }
+  .key.black .mul { position: absolute; left: 0; top: 0; width: 62.62px; height: 250.48px; background: #898989; mix-blend-mode: multiply; }
+  .key.black .glow { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,255,148,0) 50%, rgba(0,255,148,.45)); opacity: 0; transition: opacity .06s; }
+  .key.black.on { transform: translateY(2px); }
+  .key.black.on .glow { opacity: 1; }
+
+  /* Litery klawiatury komputera, „wytłoczone” w klawiszu (jasny refleks pod spodem / ciemny nad) */
+  .key .cap-lbl { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+  .key.white .cap-lbl { bottom: 62px; color: #9aa0aa; text-shadow: 0 1px 0 rgba(255,255,255,.9), 0 -1px 0 rgba(0,0,0,.08); }
+  .key.white.on .cap-lbl { transform: translateY(2px); color: #6f8a7e; }
+  .key.black .cap-lbl { top: 196px; left: 12px; right: 10px; font-size: 12px; color: rgba(255,255,255,.42); text-shadow: 0 -1px 0 rgba(0,0,0,.7); }
+
+  /* ---------- Podpowiedź pod urządzeniem (poza projektem z Figmy) ---------- */
+  .hint { margin: 18px 0 0; max-width: 1020px; width: 100%; color: rgba(0,0,0,.6); font-weight: 500; font-size: 13px; line-height: 1.6; text-align: center; }
+  kbd { font: inherit; font-weight: 700; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.15); border-radius: 4px; padding: 0 5px; }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+<div class="device" id="device">
+  <div class="abs cover-back"></div>
+  <img class="abs cover" src="assets/cover.svg" alt="">
+
+  <div class="abs logo">mini-synth</div>
+
+  <!-- ===== Volume (suwak pionowy) ===== -->
+  <div class="abs" style="left:99px; top:65px; width:45px; height:149px">
+    <div class="abs" style="left:22.5px; top:0; transform:translateX(-50%)">Volume</div>
+    <input class="sr" type="range" id="volume" min="0" max="1" step="0.01" value="0.6" aria-label="Volume">
+    <div class="vs" data-for="volume" style="left:1px; top:19px">
+      <div class="track"></div><div class="slot"></div><div class="fill"></div>
+      <div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>
+    </div>
+    <output class="abs" for="volume" style="left:22px; top:134px; transform:translateX(-50%); white-space:nowrap"></output>
+  </div>
+
+  <!-- ===== Ekran: oscyloskop ===== -->
+  <div class="abs display"><canvas id="scope" width="436" height="208"></canvas></div>
+
+  <!-- ===== ADSR Envelope ===== -->
+  <div class="abs section" style="left:516px; top:65px; width:236px; height:149px">
+    <h2>ADSR Envelope</h2>
+    <div class="row" style="left:14px; top:29px"><span class="lbl">Attack</span>
+      <input class="sr" type="range" id="attack" min="0.005" max="2" step="0.005" value="0.02" aria-label="Attack"><div class="hs" data-for="attack"></div><output class="val" for="attack"></output></div>
+    <div class="row" style="left:14px; top:55px"><span class="lbl">Decay</span>
+      <input class="sr" type="range" id="decay" min="0.01" max="2" step="0.01" value="0.25" aria-label="Decay"><div class="hs" data-for="decay"></div><output class="val" for="decay"></output></div>
+    <div class="row" style="left:14px; top:81px"><span class="lbl">Sustain</span>
+      <input class="sr" type="range" id="sustain" min="0" max="1" step="0.01" value="0.6" aria-label="Sustain"><div class="hs" data-for="sustain"></div><output class="val" for="sustain"></output></div>
+    <div class="row" style="left:14px; top:107px"><span class="lbl">Release</span>
+      <input class="sr" type="range" id="release" min="0.02" max="3" step="0.01" value="0.4" aria-label="Release"><div class="hs" data-for="release"></div><output class="val" for="release"></output></div>
+  </div>
+
+  <!-- ===== LFO → Cutoff ===== -->
+  <div class="abs section" style="left:764px; top:65px; width:236px; height:149px">
+    <h2>LFO → Cutoff</h2>
+    <div class="row" style="left:14px; top:29px"><span class="lbl">Rate</span>
+      <input class="sr" type="range" id="lfoRate" min="0.1" max="12" step="0.1" value="4" aria-label="LFO rate"><div class="hs" data-for="lfoRate"></div><output class="val" for="lfoRate"></output></div>
+    <div class="row" style="left:14px; top:55px"><span class="lbl">Depth</span>
+      <input class="sr" type="range" id="lfoDepth" min="0" max="2400" step="10" value="0" aria-label="LFO depth"><div class="hs" data-for="lfoDepth"></div><output class="val" for="lfoDepth"></output></div>
+  </div>
+
+  <!-- ===== Oscillator ===== -->
+  <div class="abs section" style="left:20px; top:237px; width:484px; height:149px">
+    <h2>Oscillator</h2>
+
+    <!-- Fala: 4 radia (stan) + pionowy suwak krokowy + klikalne ikony -->
+    <div class="wave abs" role="radiogroup" aria-label="Waveform" style="left:14px; top:25px; width:210px; height:110px">
+      <span class="abs" style="left:0; top:9px">Waveform</span>
+      <div class="vs" id="waveSlider" style="left:63px; top:0">
+        <div class="track"></div><div class="slot"></div>
+        <div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>
+      </div>
+      <input class="sr" type="radio" name="wave" id="w-square" value="square">
+      <label class="opt" for="w-square" style="top:9px"><svg style="left:-1px; top:2px" width="24" height="10" viewBox="0 0 24 10" fill="none" aria-hidden="true"><path d="M1 9V1H7V9H13V1H19V9H23" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Square</span></label>
+      <input class="sr" type="radio" name="wave" id="w-saw" value="sawtooth" checked>
+      <label class="opt" for="w-saw" style="top:35px"><svg style="left:1px; top:1px" width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true"><path d="M1 9L10 1V9L19 1V9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sawtooth</span></label>
+      <input class="sr" type="radio" name="wave" id="w-sine" value="sine">
+      <label class="opt" for="w-sine" style="top:61px"><svg style="left:-1px; top:0" width="24" height="12.5" viewBox="0 0 24 12.5" fill="none" aria-hidden="true"><path d="M1 6.25C4 -0.75 8 -0.75 12 6.25C16 13.25 20 13.25 23 6.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sine</span></label>
+      <input class="sr" type="radio" name="wave" id="w-triangle" value="triangle">
+      <label class="opt" for="w-triangle" style="top:87px"><svg style="left:-1px; top:2px" width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true"><path d="M1 5.5L6 1L12 10L18 1L23 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Triangle</span></label>
+    </div>
+
+    <div class="row" style="left:262px; top:29px"><span class="lbl">Detune</span>
+      <input class="sr" type="range" id="detune" min="0" max="30" step="1" value="8" aria-label="Detune"><div class="hs" data-for="detune"></div><output class="val" for="detune"></output></div>
+    <div class="row" style="left:262px; top:55px"><span class="lbl">Sub (−1 oct)</span>
+      <input class="sr" type="range" id="sub" min="0" max="1" step="0.01" value="0.3" aria-label="Sub oscillator level"><div class="hs" data-for="sub"></div><output class="val" for="sub"></output></div>
+  </div>
+
+  <!-- ===== Filter ===== -->
+  <div class="abs section" style="left:516px; top:237px; width:236px; height:149px">
+    <h2>Filter (Low-pass)</h2>
+    <div class="row" style="left:14px; top:29px"><span class="lbl">Cutoff</span>
+      <input class="sr" type="range" id="cutoff" min="60" max="12000" step="1" value="2400" aria-label="Cutoff"><div class="hs" data-for="cutoff"></div><output class="val" for="cutoff"></output></div>
+    <div class="row" style="left:14px; top:55px"><span class="lbl">Resonance</span>
+      <input class="sr" type="range" id="reso" min="0.1" max="20" step="0.1" value="3" aria-label="Resonance"><div class="hs" data-for="reso"></div><output class="val" for="reso"></output></div>
+  </div>
+
+  <!-- ===== Delay ===== -->
+  <div class="abs section" style="left:765px; top:237px; width:235px; height:149px">
+    <h2 style="background:rgba(0,0,0,.9)">Delay</h2>
+    <div class="row" style="left:14px; top:29px"><span class="lbl">Time</span>
+      <input class="sr" type="range" id="delayTime" min="0.05" max="1" step="0.01" value="0.3" aria-label="Delay time"><div class="hs" data-for="delayTime"></div><output class="val" for="delayTime"></output></div>
+    <div class="row" style="left:14px; top:55px"><span class="lbl">Feedback</span>
+      <input class="sr" type="range" id="feedback" min="0" max="0.9" step="0.01" value="0.35" aria-label="Delay feedback"><div class="hs" data-for="feedback"></div><output class="val" for="feedback"></output></div>
+    <div class="row" style="left:14px; top:81px"><span class="lbl">Mix</span>
+      <input class="sr" type="range" id="mix" min="0" max="1" step="0.01" value="0.25" aria-label="Delay mix"><div class="hs" data-for="mix"></div><output class="val" for="mix"></output></div>
+  </div>
+
+  <!-- ===== Klawiatura (klawisze budowane w JS) ===== -->
+  <div class="abs keybed" id="keys"></div>
+</div>
+</div>
+
+<p class="hint">
+  Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P</kbd>.
+  Octave: <kbd>Z</kbd> down, <kbd>X</kbd> up (current: <b id="oct">4</b>).
+  <span id="midi">MIDI: checking…</span>
+</p>
+
+<script>
+/* ============================================================
+   0. Skalowanie urządzenia do szerokości okna
+   ============================================================ */
+const DEV_W = 1020, DEV_H = 878;
+function fit() {
+  const s = Math.min(1, (document.documentElement.clientWidth - 32) / DEV_W);
+  document.getElementById('device').style.transform = `scale(${s})`;
+  const st = document.getElementById('stage');
+  st.style.width = DEV_W * s + 'px'; st.style.height = DEV_H * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+/* ============================================================
+   1. Silnik audio (Web Audio API)
+   Graf: [osc + osc2 + sub] → voiceGain(ADSR) → filter → dry ┬→ master
+                                                           └→ delay → wet ┘
+   ============================================================ */
+let ctx = null;
+let filter, master, delay, feedbackGain, wetGain, dryGain, analyser, lfo, lfoGain;
+const voices = new Map();            // nuta MIDI → aktywny głos
+
+const $ = id => document.getElementById(id);
+const val = id => parseFloat($(id).value);
+const waveType = () => document.querySelector('input[name=wave]:checked').value;
+
+function initAudio() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+  filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+
+  // LFO moduluje parametr `detune` filtra (w centach), czyli przesuwa cutoff
+  lfo = ctx.createOscillator();
+  lfoGain = ctx.createGain();
+  lfo.connect(lfoGain).connect(filter.detune);
+  lfo.start();
+
+  dryGain = ctx.createGain();
+  wetGain = ctx.createGain();
+  delay = ctx.createDelay(1.5);
+  feedbackGain = ctx.createGain();
+  filter.connect(dryGain);
+  filter.connect(delay);
+  delay.connect(feedbackGain).connect(delay);   // pętla sprzężenia zwrotnego
+  delay.connect(wetGain);
+
+  master = ctx.createGain();
+  const limiter = ctx.createDynamicsCompressor(); // chroni przed przesterem przy akordach
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+
+  dryGain.connect(master);
+  wetGain.connect(master);
+  master.connect(limiter).connect(analyser).connect(ctx.destination);
+
+  applyParams();
+}
+
+// Parametry globalne (zmieniane na żywo suwakami)
+function applyParams() {
+  if (!ctx) return;
+  const t = ctx.currentTime, k = 0.015;   // krótki czas wygładzenia, żeby nie trzaskało
+  filter.frequency.setTargetAtTime(val('cutoff'), t, k);
+  filter.Q.setTargetAtTime(val('reso'), t, k);
+  lfo.frequency.setTargetAtTime(val('lfoRate'), t, k);
+  lfoGain.gain.setTargetAtTime(val('lfoDepth'), t, k);
+  delay.delayTime.setTargetAtTime(val('delayTime'), t, k);
+  feedbackGain.gain.setTargetAtTime(val('feedback'), t, k);
+  wetGain.gain.setTargetAtTime(val('mix'), t, k);
+  dryGain.gain.setTargetAtTime(1 - val('mix') * 0.5, t, k);
+  master.gain.setTargetAtTime(val('volume') * 0.5, t, k);
+}
+
+const midiToFreq = n => 440 * Math.pow(2, (n - 69) / 12);
+
+function noteOn(note, velocity = 1) {
+  initAudio();
+  if (ctx.state === 'suspended') ctx.resume();
+  if (voices.has(note)) noteOff(note, true);
+
+  const t = ctx.currentTime;
+  const f = midiToFreq(note);
+  const type = waveType();
+
+  const osc1 = ctx.createOscillator();  osc1.type = type; osc1.frequency.value = f;
+  const osc2 = ctx.createOscillator();  osc2.type = type; osc2.frequency.value = f;
+  osc2.detune.value = val('detune');    // lekko rozstrojony = „tłustszy” dźwięk
+  osc1.detune.value = -val('detune');
+  const sub = ctx.createOscillator();   sub.type = 'sine'; sub.frequency.value = f / 2;
+  const subGain = ctx.createGain();     subGain.gain.value = val('sub');
+
+  const amp = ctx.createGain();         // tu żyje obwiednia ADSR
+  osc1.connect(amp); osc2.connect(amp); sub.connect(subGain).connect(amp);
+  amp.connect(filter);
+
+  // ADSR: 0 → szczyt (attack) → poziom sustain (decay)
+  const A = val('attack'), D = val('decay'), S = val('sustain');
+  const peak = 0.3 * velocity;
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(peak, t + A);
+  amp.gain.setTargetAtTime(peak * S, t + A, D / 3);
+
+  osc1.start(t); osc2.start(t); sub.start(t);
+  voices.set(note, { osc1, osc2, sub, amp });
+  setKeyState(note, true);
+}
+
+function noteOff(note, immediate = false) {
+  const v = voices.get(note);
+  if (!v) return;
+  voices.delete(note);
+  setKeyState(note, false);
+
+  const t = ctx.currentTime;
+  const R = immediate ? 0.02 : val('release');
+  v.amp.gain.cancelScheduledValues(t);
+  v.amp.gain.setValueAtTime(v.amp.gain.value, t);     // zacznij od aktualnego poziomu
+  v.amp.gain.setTargetAtTime(0, t, R / 4);            // release: wygaszanie
+  const end = t + R + 0.1;
+  [v.osc1, v.osc2, v.sub].forEach(o => o.stop(end));  // sprzątanie, bez wycieku węzłów
+  v.osc1.onended = () => v.amp.disconnect();
+}
+
+/* ============================================================
+   2. Interfejs: suwaki
+   Stan trzymają ukryte <input type="range"> (klawiatura, dostępność),
+   a widoczny suwak (.hs / .vs) tylko go rysuje i ustawia przy przeciąganiu.
+   ============================================================ */
+const fmt = {
+  cutoff: v => v >= 10000 ? (v / 1000).toFixed(1) + ' kHz' : Math.round(v) + ' Hz', reso: v => v.toFixed(1),
+  attack: v => v.toFixed(2) + ' s', decay: v => v.toFixed(2) + ' s',
+  sustain: v => Math.round(v * 100) + '%', release: v => v.toFixed(2) + ' s',
+  lfoRate: v => v.toFixed(1) + ' Hz', lfoDepth: v => Math.round(v) + ' ct',
+  delayTime: v => Math.round(v * 1000) + ' ms', feedback: v => Math.round(v * 100) + '%',
+  mix: v => Math.round(v * 100) + '%', volume: v => Math.round(v * 100) + ' %',
+  detune: v => v + ' ct', sub: v => Math.round(v * 100) + ' %',
+};
+
+const VS_TRAVEL = 70;   // droga gałki suwaka pionowego w px (Figma: 58, wydłużona, żeby 0% było bliżej dna)
+const KNOB_HTML ='<div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>';
+
+// Wspólna obsługa przeciągania: pozycja wskaźnika → ułamek 0..1 (działa też po przeskalowaniu)
+function dragFraction(el, onFrac, vertical) {
+  const toFrac = e => {
+    const r = el.getBoundingClientRect();
+    return vertical ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+  };
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('grab');
+    onFrac(toFrac(e), 'down');
+    const move = ev => onFrac(toFrac(ev), 'move');
+    const up = () => { el.classList.remove('grab'); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  });
+}
+
+document.querySelectorAll('input[type=range]').forEach(input => {
+  const vis = document.querySelector(`[data-for="${input.id}"]`);
+  const out = document.querySelector(`output[for="${input.id}"]`);
+  const min = +input.min, max = +input.max;
+  const vertical = vis.classList.contains('vs');
+  if (!vertical) vis.innerHTML = '<div class="track"></div><div class="fill"></div>' + KNOB_HTML;
+  const knob = vis.querySelector('.knob'), fill = vis.querySelector('.fill');
+
+  const draw = () => {
+    const f = (input.value - min) / (max - min);
+    if (vertical) {
+      knob.style.top = (1 - f) * VS_TRAVEL + 'px';    // gałka schodzi niżej niż w Figmie, prawie do dna toru
+      if (fill) fill.style.height = (f > 0 ? 102 - ((1 - f) * VS_TRAVEL + 18) : 0) + 'px';  // dno szczeliny → środek gałki; przy 0% brak
+    } else {
+      const left = f * 50;                            // gałka 28 px, skrajnie 0..50 px (jak warianty w Figmie)
+      knob.style.left = left + 'px';
+      fill.style.width = Math.max(0, left + 14 - 10) + 'px';   // od początku toru do środka gałki
+    }
+    out.textContent = fmt[input.id](parseFloat(input.value));
+  };
+  input.addEventListener('input', () => { draw(); applyParams(); });
+
+  // Mapowanie wskaźnika: zakres ruchu środka gałki (poziomo 14..64 z 68 px,
+  // pionowo 18..18+VS_TRAVEL ze 108 px; pionowy ułamek liczony od dołu)
+  const lo = vertical ? (108 - 18 - VS_TRAVEL) / 108 : 14 / 68, hi = vertical ? 90 / 108 : 64 / 68;
+  dragFraction(vis, f => {
+    const t = Math.min(1, Math.max(0, (f - lo) / (hi - lo)));
+    input.value = min + t * (max - min);
+    input.dispatchEvent(new Event('input'));
+    input.focus({ preventScroll: true });
+  }, vertical);
+  draw();
+});
+
+/* Wybór fali: pionowy suwak krokowy, 4 pozycje równo z etykietami */
+const waveInputs = [...document.querySelectorAll('input[name=wave]')];
+const waveKnob = $('waveSlider').querySelector('.knob');
+const WAVE_TOP = i => -1.5 + i * 26;                  // środek LED-a na wysokości i-tej etykiety
+function drawWave() {
+  const i = waveInputs.findIndex(r => r.checked);
+  waveKnob.style.top = WAVE_TOP(i) + 'px';
+}
+waveInputs.forEach(r => r.addEventListener('change', drawWave));
+dragFraction($('waveSlider'), f => {
+  const y = (1 - f) * 108;                            // pozycja w px od góry suwaka
+  const i = Math.min(3, Math.max(0, Math.round((y - 16.5) / 26)));
+  if (!waveInputs[i].checked) { waveInputs[i].checked = true; drawWave(); }
+  waveInputs[i].focus({ preventScroll: true });
+}, true);
+drawWave();
+
+/* ============================================================
+   3. Klawiatura ekranowa + klawiatura komputera
+   ============================================================ */
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14, p:15 };
+const keyLabel = {}; Object.entries(KEYMAP).forEach(([k, s]) => keyLabel[s] = k.toUpperCase());
+
+let octave = 4;                       // C4 = nuta MIDI 60
+const baseNote = () => (octave + 1) * 12;
+const keyEls = {};                    // półton (0..16) → element
+
+(function buildKeys() {
+  const wrap = $('keys');
+  // Pozycje z Figmy (px względem klawiatury). Białe: 10 klawiszy co 97,06 px.
+  // Grafiki białych klawiszy: warianty a/b/c (cień zależny od sąsiadów), d/e/f dla ostatnich trzech.
+  const WHITE_IMG = ['a', 'b', 'c', 'a', 'b', 'b', 'c', 'd', 'e', 'f'];
+  const BLACK_X = [71.62, 168.68, 362.80, 459.86, 556.92, 751.05, 848.11];
+  let wi = 0, bi = 0;
+  for (let semi = 0; semi <= 16; semi++) {
+    const el = document.createElement('div');
+    if (WHITE.includes(semi % 12)) {
+      el.className = 'key white';
+      el.style.left = (6.26 + wi * 97.06) + 'px';
+      el.innerHTML = `<img src="assets/key-white-${WHITE_IMG[wi]}.svg" alt=""><span class="cap-lbl">${keyLabel[semi] || ''}</span>`;
+      wi++;
+    } else {
+      el.className = 'key black';
+      el.style.left = BLACK_X[bi++] + 'px';
+      el.innerHTML = '<div class="base"></div>'
+        + '<img class="bl" src="assets/key-black-bevel-l.svg" alt="">'
+        + '<img class="br" src="assets/key-black-bevel-r.svg" alt="">'
+        + '<div class="face"></div><div class="mul"></div><div class="glow"></div>'
+        + `<span class="cap-lbl">${keyLabel[semi] || ''}</span>`;
+    }
+    el.dataset.semi = semi;
+    keyEls[semi] = el;
+    wrap.appendChild(el);
+  }
+  // Mysz / dotyk (pointer events obsługują oba)
+  wrap.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.key'); if (!k) return;
+    wrap.setPointerCapture(e.pointerId);
+    wrap._cur = +k.dataset.semi; noteOn(baseNote() + wrap._cur);
+  });
+  wrap.addEventListener('pointermove', e => {         // glissando po klawiszach
+    if (wrap._cur == null) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const k = el && el.closest && el.closest('.key');
+    if (k && +k.dataset.semi !== wrap._cur) {
+      noteOff(baseNote() + wrap._cur);
+      wrap._cur = +k.dataset.semi; noteOn(baseNote() + wrap._cur);
+    }
+  });
+  const up = () => { if (wrap._cur != null) { noteOff(baseNote() + wrap._cur); wrap._cur = null; } };
+  wrap.addEventListener('pointerup', up);
+  wrap.addEventListener('pointercancel', up);
+})();
+
+function setKeyState(note, on) {
+  const el = keyEls[note - baseNote()];
+  if (el) el.classList.toggle('on', on);
+}
+
+const held = new Set();
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' || k === 'x') {
+    releaseAll(); octave = Math.min(7, Math.max(1, octave + (k === 'x' ? 1 : -1)));
+    $('oct').textContent = octave; return;
+  }
+  if (k in KEYMAP && !held.has(k)) { held.add(k); noteOn(baseNote() + KEYMAP[k]); }
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (held.has(k)) { held.delete(k); noteOff(baseNote() + KEYMAP[k]); }
+});
+function releaseAll() { held.clear(); [...voices.keys()].forEach(n => noteOff(n)); }
+addEventListener('blur', releaseAll);
+
+/* ============================================================
+   4. Web MIDI (Chrome / Edge): podłącz klawiaturę USB
+   ============================================================ */
+if (navigator.requestMIDIAccess) {
+  navigator.requestMIDIAccess().then(access => {
+    const hook = () => {
+      let n = 0;
+      access.inputs.forEach(input => { n++; input.onmidimessage = onMidi; });
+      $('midi').textContent = n ? `MIDI: ${n} device${n > 1 ? 's' : ''} connected` : 'MIDI: no devices (connect a USB keyboard)';
+    };
+    access.onstatechange = hook; hook();
+  }).catch(() => $('midi').textContent = 'MIDI: access denied');
+} else {
+  $('midi').textContent = "MIDI: this browser doesn't support Web MIDI";
+}
+function onMidi(m) {
+  const [status, note, vel] = m.data, cmd = status & 0xf0;
+  if (cmd === 0x90 && vel > 0) noteOn(note, vel / 127);
+  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) noteOff(note);
+}
+
+/* ============================================================
+   5. Oscyloskop (AnalyserNode → canvas). Przed startem dźwięku:
+      płaska zielona linia, jak w projekcie (Line 1).
+   ============================================================ */
+(function drawScope() {
+  const c = $('scope'), g = c.getContext('2d');
+  let data = null;
+  (function frame() {
+    g.clearRect(0, 0, c.width, c.height);
+    g.strokeStyle = '#00ff94'; g.lineWidth = 2;
+    g.shadowColor = 'rgba(0,255,148,.6)'; g.shadowBlur = 6;
+    g.beginPath();
+    if (analyser) {
+      data = data || new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(data);
+      for (let i = 0; i < data.length; i += 2) {
+        const x = i / data.length * c.width, y = data[i] / 255 * c.height;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+    } else {
+      g.moveTo(0, c.height / 2); g.lineTo(c.width, c.height / 2);
+    }
+    g.stroke();
+    requestAnimationFrame(frame);
+  })();
+})();
+</script>
+</body>
+</html>

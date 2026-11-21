@@ -1,0 +1,10 @@
+# Materiały referencyjne (tylko na tym komputerze, nie na GitHub)
+inspiracje/
+
+# Zależności instalowane przez npm (np. do nagrywania demo)
+node_modules/
+
+# Pliki systemowe i lokalne ustawienia
+.DS_Store
+.vercel/
+.claude/settings.local.json
