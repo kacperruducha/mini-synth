@@ -1,9 +1,9 @@
 -- ============================================================
--- Mini Synth v2: presety fabryczne (30 sztuk).
--- PLIK GENEROWANY: node tools/seed-factory.mjs (źródło: presets-factory.js). Nie edytuj ręcznie.
--- Uruchom po 001_init.sql. Ponowne uruchomienie aktualizuje presety (po slug), nie dubluje ich.
+-- Mini Synth: factory presets (30 in total).
+-- GENERATED FILE: node tools/seed-factory.mjs (source: presets-factory.js). Do not edit by hand.
+-- Run after 001_init.sql. Running it again updates the presets (by slug) instead of duplicating them.
 -- ============================================================
--- Fabryczne: is_factory = true i bez właściciela (user_id = null)
+-- Factory: is_factory = true and no owner (user_id = null)
 insert into public.presets (is_factory, user_id, slug, name, category, params, format, sort)
 values
   (true, null, 'init-saw', 'Init Saw', 'Init', '{"wave":"sawtooth","detune":8,"sub":0.3,"osc2":0,"noise":0,"attack":0.02,"decay":0.25,"sustain":0.6,"release":0.4,"cutoff":2400,"reso":3,"fenv":0,"fdecay":0.3,"lfoRate":4,"lfoDepth":0,"glide":0,"mono":0,"delayTime":0.3,"feedback":0.35,"mix":0.25}'::jsonb, 1, 1),

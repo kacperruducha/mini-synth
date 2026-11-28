@@ -1,10 +1,10 @@
-# Materiały referencyjne (tylko na tym komputerze, nie na GitHub)
-inspiracje/
+# Reference material (kept on this computer only, not on GitHub)
+references/
 
-# Zależności instalowane przez npm (np. do nagrywania demo)
+# Dependencies installed by npm (e.g. for recording the demo)
 node_modules/
 
-# Pliki systemowe i lokalne ustawienia
+# System files and local settings
 .DS_Store
 .vercel/
 .claude/settings.local.json

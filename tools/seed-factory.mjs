@@ -1,7 +1,7 @@
-/* Generuje supabase/migrations/002_factory_presets.sql z presets-factory.js,
-   żeby presety fabryczne w kodzie i w bazie pochodziły z jednego źródła.
-   Użycie (z folderu repozytorium):  node tools/seed-factory.mjs
-   Po zmianie presets-factory.js uruchom ponownie i wklej nowy plik w SQL Editor. */
+/* Generates supabase/migrations/002_factory_presets.sql from presets-factory.js,
+   so the factory presets in code and in the database come from a single source.
+   Usage (from the repository folder):  node tools/seed-factory.mjs
+   After changing presets-factory.js, run it again and paste the new file into the SQL Editor. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { dirname, join } from 'node:path';
@@ -12,16 +12,16 @@ const sandbox = { window: {} };
 runInNewContext(readFileSync(join(ROOT, 'presets-factory.js'), 'utf8'), sandbox);
 const presets = sandbox.window.FACTORY_PRESETS;
 
-const q = s => "'" + String(s).replace(/'/g, "''") + "'";   // tekst w SQL (apostrofy podwojone)
+const q = s => "'" + String(s).replace(/'/g, "''") + "'";   // text in SQL (apostrophes doubled)
 const rows = presets.map((p, i) =>
   `  (true, null, ${q(p.slug)}, ${q(p.name)}, ${q(p.category)}, ${q(JSON.stringify(p.params))}::jsonb, 1, ${i + 1})`);
 
 const sql = `-- ============================================================
--- Mini Synth v2: presety fabryczne (${presets.length} sztuk).
--- PLIK GENEROWANY: node tools/seed-factory.mjs (źródło: presets-factory.js). Nie edytuj ręcznie.
--- Uruchom po 001_init.sql. Ponowne uruchomienie aktualizuje presety (po slug), nie dubluje ich.
+-- Mini Synth: factory presets (${presets.length} in total).
+-- GENERATED FILE: node tools/seed-factory.mjs (source: presets-factory.js). Do not edit by hand.
+-- Run after 001_init.sql. Running it again updates the presets (by slug) instead of duplicating them.
 -- ============================================================
--- Fabryczne: is_factory = true i bez właściciela (user_id = null)
+-- Factory: is_factory = true and no owner (user_id = null)
 insert into public.presets (is_factory, user_id, slug, name, category, params, format, sort)
 values
 ${rows.join(',\n')}
@@ -30,4 +30,4 @@ on conflict (slug) do update set
   format = excluded.format, sort = excluded.sort;
 `;
 writeFileSync(join(ROOT, 'supabase/migrations/002_factory_presets.sql'), sql);
-console.log(`Zapisano ${presets.length} presetów do supabase/migrations/002_factory_presets.sql`);
+console.log(`Wrote ${presets.length} presets to supabase/migrations/002_factory_presets.sql`);

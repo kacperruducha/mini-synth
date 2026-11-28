@@ -1,10 +1,10 @@
 /* ============================================================
-   Warstwa danych Mini Synth: jedyne miejsce, które rozmawia z Supabase.
-   Interfejs (index.html) woła tylko funkcje z window.Cloud, więc nowe funkcje bazy
-   (ulubione, udostępnianie, nagrania) dopisuje się tutaj, bez zmian w reszcie kodu.
+   Mini Synth data layer: the only place that talks to Supabase.
+   The interface (index.html) only calls functions from window.Cloud, so new database features
+   (favorites, sharing, recordings) are added here, without touching the rest of the code.
 
-   Wymaga: vendor/supabase/supabase.js (window.supabase) i config.js (adres + klucz publiczny).
-   Klucz publiczny (publishable) może być w kodzie strony: dane chronią polityki RLS w bazie.
+   Requires: vendor/supabase/supabase.js (window.supabase) and config.js (URL + public key).
+   The public (publishable) key may live in the page code: data is protected by RLS policies in the database.
    ============================================================ */
 (function () {
   const cfg = window.MINI_SYNTH_CONFIG || {};
@@ -15,7 +15,7 @@
   else if (!window.supabase) reason = 'Accounts unavailable (library not loaded)';
   else client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
-  // Supabase zwraca { data, error }; tu zamieniamy błąd na wyjątek, żeby wołający mógł użyć try/catch
+  // Supabase returns { data, error }; here we turn the error into an exception so the caller can use try/catch
   const must = r => { if (r.error) throw r.error; return r.data; };
   const COLS = 'id, slug, name, category, params, format, is_factory';
   const toPreset = row => ({ id: row.id, slug: row.slug, name: row.name, category: row.category, params: row.params, format: row.format });
@@ -24,18 +24,18 @@
     available: !!client,
     reason,
 
-    /* --- Konto --- */
-    // Wywołuje cb(session) od razu (stan początkowy) i przy każdym zalogowaniu / wylogowaniu
+    /* --- Account --- */
+    // Calls cb(session) right away (initial state) and on every sign-in / sign-out
     onAuth(cb) { client.auth.onAuthStateChange((event, session) => cb(session, event)); },
     async signIn(email, password) { return must(await client.auth.signInWithPassword({ email, password })); },
     async signUp(email, password) {
-      // Link z maila potwierdzającego wraca na tę samą stronę syntezatora
+      // The link in the confirmation email returns to the same synth page
       const emailRedirectTo = location.origin + location.pathname;
       return must(await client.auth.signUp({ email, password, options: { emailRedirectTo } }));
     },
     async signOut() { must(await client.auth.signOut()); },
 
-    /* --- Presety --- */
+    /* --- Presets --- */
     async factoryPresets() {
       const rows = must(await client.from('presets').select(COLS).eq('is_factory', true).order('sort'));
       return rows.map(toPreset);
@@ -44,7 +44,7 @@
       const rows = must(await client.from('presets').select(COLS).eq('user_id', userId).order('name'));
       return rows.map(toPreset);
     },
-    // user_id ustawia baza (domyślnie auth.uid()), więc nie da się zapisać presetu za kogoś innego
+    // user_id is set by the database (default auth.uid()), so nobody can save a preset as someone else
     async createPreset({ name, category, params, format }) {
       return toPreset(must(await client.from('presets').insert({ name, category, params, format }).select(COLS).single()));
     },
@@ -53,7 +53,7 @@
     },
     async deletePreset(id) { must(await client.from('presets').delete().eq('id', id)); },
 
-    /* --- Ustawienia użytkownika (jeden wiersz na osobę, pole jsonb) --- */
+    /* --- User settings (one row per person, jsonb field) --- */
     async getSettings(userId) {
       const row = must(await client.from('user_settings').select('settings').eq('user_id', userId).maybeSingle());
       return row ? row.settings : null;

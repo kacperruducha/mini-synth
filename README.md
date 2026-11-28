@@ -2,7 +2,7 @@
 
 A subtractive synthesizer in the browser (Web Audio API), written in plain HTML and JavaScript with no build step. Built during the Product Lab AI course.
 
-![Mini Synth, version 2](wersje/v2/i13-lista-chwilowa.png)
+![Mini Synth, version 2](screenshots/v2/i13-peek-list.png)
 
 ## Version history
 
@@ -13,7 +13,7 @@ Each version has its own git tag. On GitHub, see **Tags** / **Releases**.
 | **2** (homework 3) | [`v2`](../../tree/v2) | Accounts and presets in Supabase: sign up and sign in, 30 factory presets (bank A) and your own (bank B), save, rename, delete, settings remembered per account. Per-voice filter envelope, glide, mono mode, noise, octave control, preset list on the device display. |
 | **1** (homework 2) | [`v1`](../../tree/v1) | Two oscillators + sub, filter with LFO, ADSR, delay. On-screen and computer keyboard, Web MIDI, oscilloscope, skeuomorphic interface designed in Figma, Daisy Bell demo video. |
 
-Screenshots of each interface iteration: [`wersje/v1/`](wersje/v1), [`wersje/v2/`](wersje/v2).
+Screenshots of each interface iteration: [`screenshots/v1/`](screenshots/v1), [`screenshots/v2/`](screenshots/v2).
 
 ## Playing
 

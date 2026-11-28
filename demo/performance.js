@@ -1,14 +1,14 @@
 /* ============================================================
-   Demo Mini Synth: „Daisy Bell (Bicycle Built for Two)”, Harry Dacre 1892 (domena publiczna).
-   Melodia i akordy z partytury MusicXML (aranżacja Toma Pottera, domena publiczna, daisyfield.com).
-   Skrypt wstrzykuje nagraj.mjs do index.html. Gra przez te same funkcje co klawiatura
-   (noteOn/noteOff, klawisze świecą) i rusza suwakami przez ukryte inputy (suwaki się przesuwają).
-   Przebieg: intro 4 takty → zwrotka (32) → refren (32) → druga połowa refrenu oktawę wyżej (16) → akord końcowy.
+   Mini Synth demo: "Daisy Bell (Bicycle Built for Two)", Harry Dacre 1892 (public domain).
+   Melody and chords from a MusicXML score (arranged by Tom Potter, public domain, daisyfield.com).
+   record.mjs injects this script into index.html. It plays through the same functions as the keyboard
+   (noteOn/noteOff, keys light up) and moves sliders through the hidden inputs (the sliders move).
+   Structure: 4-bar intro → verse (32) → chorus (32) → second half of the chorus an octave up (16) → final chord.
    ============================================================ */
 (() => {
-  const BPM = 138, BEAT = 60 / BPM, BAR = 3 * BEAT;   // walc 3/4
+  const BPM = 138, BEAT = 60 / BPM, BAR = 3 * BEAT;   // waltz 3/4
 
-  // [start (ćwierćnuty od początku taktu 1 partytury), nuta MIDI, długość (ćwierćnuty)], tonacja G-dur
+  // [start (quarter notes from the start of score bar 1), MIDI note, length (quarter notes)], key of G major
   const MELODY = [
     [0,74,1], [1,73,1], [2,74,1], [3,71,1], [4,69,1], [5,67,1], [6,69,2], [8,66,1],
     [9,62,2], [12,69,3], [15,62,3], [18,74,3], [21,71,2], [24,74,1], [25,73,1], [26,74,1],
@@ -27,97 +27,97 @@
     [185,62,1], [186,67,4]
   ];
 
-  // Akordy taktów 1–64 partytury
+  // Chords for score bars 1–64
   const CHORDS = ('G G D7 D7 D7 D7 G G G G D7 D7 G D7 G G Em B7 Em Em D7 D7 G G Em B7 Em Em A7 A7 D D ' +
                   'G G G G C C G G D7 D7 G Em A7 A7 D D D7 D7 G G Em C G G G D G D G D7 G G').split(' ');
-  /* Wszystko (bas, akordy, melodia) mieści się w 17 widocznych klawiszach: C..E następnej oktawy
-     bieżącej oktawy (oktawa 4 = MIDI 60–76). Melodia zajmuje 62–76, więc akompaniament przeplata się
-     z nią w tym samym rejestrze; głębię basu daje sub-oscylator (−1 okt.).
-     Dla oktawy 4: bas na „raz” + dwudźwięk na „dwa, trzy”. Inne oktawy: przesunięcie o ±12. */
+  /* Everything (bass, chords, melody) fits in the 17 visible keys: C..E of the next octave
+     of the current octave (octave 4 = MIDI 60–76). The melody spans 62–76, so the accompaniment interleaves
+     with it in the same register; the sub oscillator (−1 oct) gives the bass its depth.
+     For octave 4: bass on "one" + a dyad on "two, three". Other octaves: shifted by ±12. */
   const COMP = {
-    G:  { bass: 62, dyad: [67, 71] },   // D | G H
+    G:  { bass: 62, dyad: [67, 71] },   // D | G B
     D7: { bass: 62, dyad: [66, 72] },   // D | F# C
     D:  { bass: 62, dyad: [66, 69] },   // D | F# A
-    Em: { bass: 64, dyad: [67, 71] },   // E | G H
+    Em: { bass: 64, dyad: [67, 71] },   // E | G B
     B7: { bass: 63, dyad: [66, 69] },   // D# | F# A
     A7: { bass: 64, dyad: [67, 73] },   // E | G C#
     C:  { bass: 60, dyad: [64, 67] },   // C | E G
   };
 
-  /* ---------- Nuty → zdarzenia w ćwierćnutach globalnych ---------- */
-  const notes = [];   // { t, n, d, v, o } — o: 'm' melodia, 'a' akompaniament
+  /* ---------- Notes → events in global quarter notes ---------- */
+  const notes = [];   // { t, n, d, v, o } — o: 'm' melody, 'a' accompaniment
   const INTRO = 4;
   const add = (t, n, d, v, o) => notes.push({ t, n, d, v, o });
 
-  // Akompaniament: takt globalny g, akord c, przesunięcie oktawy sh (półtony)
+  // Accompaniment: global bar g, chord c, octave shift sh (semitones)
   const comp = (g, c, sh) => {
     const b = g * 3, k = COMP[c];
     add(b, k.bass + sh, 0.9, 0.5, 'a');
     for (const beat of [1, 2]) k.dyad.forEach(n => add(b + beat, n + sh, 0.45, 0.32, 'a'));
   };
-  ['G', 'G', 'D7', 'D7'].forEach((c, i) => comp(i, c, -12));                   // intro: oktawa 3
-  CHORDS.forEach((c, i) => comp(INTRO + i, c, 0));                              // zwrotka + refren: oktawa 4
-  CHORDS.slice(48).forEach((c, i) => comp(INTRO + 64 + i, c, 12));              // druga połowa refrenu: oktawa 5
-  const END_BAR = INTRO + 64 + 16;                                              // takt akordu końcowego (oktawa 5)
-  add(END_BAR * 3, 74, 3, 0.5, 'a'); [83, 86].forEach(n => add(END_BAR * 3, n, 3, 0.32, 'a'));   // D5 | G5 (melodia) H5 D6
+  ['G', 'G', 'D7', 'D7'].forEach((c, i) => comp(i, c, -12));                   // intro: octave 3
+  CHORDS.forEach((c, i) => comp(INTRO + i, c, 0));                              // verse + chorus: octave 4
+  CHORDS.slice(48).forEach((c, i) => comp(INTRO + 64 + i, c, 12));              // second half of the chorus: octave 5
+  const END_BAR = INTRO + 64 + 16;                                              // final chord bar (octave 5)
+  add(END_BAR * 3, 74, 3, 0.5, 'a'); [83, 86].forEach(n => add(END_BAR * 3, n, 3, 0.32, 'a'));   // D5 | G5 (melody) B5 D6
 
-  // Melodia (legato, lekko skrócona, żeby nuty się nie zlewały)
+  // Melody (legato, slightly shortened so the notes don't blur)
   const mel = (t, n, d) => add(t, n, Math.max(0.2, d - Math.min(0.12, d * 0.08)), 1, 'm');
-  MELODY.forEach(([s, n, d]) => mel(INTRO * 3 + s, n, d));                       // zwrotka + refren, oktawa 4
-  const REPRISE = (INTRO + 64) * 3;                                             // początek powtórki (takt 49 partytury)
-  MELODY.filter(([s]) => s >= 143).forEach(([s, n, d]) => mel(REPRISE + (s - 144), n + 12, d));   // oktawę wyżej, z przedtaktem
-  add(END_BAR * 3, 79, 3, 0.9, 'm');                                            // G5 na koniec
+  MELODY.forEach(([s, n, d]) => mel(INTRO * 3 + s, n, d));                       // verse + chorus, octave 4
+  const REPRISE = (INTRO + 64) * 3;                                             // start of the repeat (score bar 49)
+  MELODY.filter(([s]) => s >= 143).forEach(([s, n, d]) => mel(REPRISE + (s - 144), n + 12, d));   // an octave up, with a pickup
+  add(END_BAR * 3, 79, 3, 0.9, 'm');                                            // G5 at the end
 
-  // Ostatnie „trzy” przed powtórką wypada już po zmianie oktawy na 5 → ten dwudźwięk pomijamy
+  // The last "three" before the repeat falls after the switch to octave 5 → we skip that dyad
   for (let i = notes.length - 1; i >= 0; i--) if (notes[i].o === 'a' && notes[i].t >= REPRISE - 1.5 && notes[i].t < REPRISE) notes.splice(i, 1);
 
-  // Kontrola: każda nuta musi leżeć w oknie 17 klawiszy oktawy, która jest wtedy ustawiona
+  // Check: every note must lie within the 17-key window of the octave set at that moment
   const OCT_AT = t => (t < INTRO * 3 - 0.5 ? 3 : t < REPRISE - 1.5 ? 4 : 5);
   const outside = notes.filter(o => { const base = (OCT_AT(o.t) + 1) * 12; return o.n < base || o.n > base + 16; });
-  if (outside.length) console.error('Nuty poza widocznymi klawiszami:', JSON.stringify(outside.slice(0, 5)));
+  if (outside.length) console.error('Notes outside the visible keys:', JSON.stringify(outside.slice(0, 5)));
 
-  /* ---------- Scenariusz zmian brzmienia (takt globalny → akcje) ----------
-     Wszystko jest deklaratywne, żeby dało się policzyć stan instrumentu w dowolnej chwili:
-     ten sam scenariusz steruje renderem dźwięku i każdą klatką obrazu. */
-  const acts = [];    // { t (ćwierćnuty), kind: 'ramp'|'wave'|'oct', ... }
+  /* ---------- Sound change script (global bar → actions) ----------
+     Everything is declarative so the instrument state can be computed at any moment:
+     the same script drives the audio render and every video frame. */
+  const acts = [];    // { t (quarter notes), kind: 'ramp'|'wave'|'oct', ... }
   const R = (id, to, bars) => ({ kind: 'ramp', id, to, bars });
   const W = w => ({ kind: 'wave', w });
   const cue = (bar, ...list) => list.forEach(a => acts.push({ t: bar * 3, ...a }));
 
-  // Brzmienie startowe: miękki trójkąt, przymknięty filtr, cicho, oktawa 3
+  // Starting sound: soft triangle, filter half-closed, quiet, octave 3
   const START = { cutoff: 700, reso: 2, attack: 0.02, decay: 0.3, sustain: 0.7, release: 0.5, detune: 5, sub: 0.25,
                   lfoRate: 4, lfoDepth: 0, delayTime: 0.43, feedback: 0.3, mix: 0.18, volume: 0 };
   const START_WAVE = 'triangle', START_OCT = 3;
 
-  cue(0,  R('volume', 0.65, 4), R('cutoff', 1600, 4));                                  // wejście: głośność i filtr
-  cue(6,  R('cutoff', 3200, 6));                                                        // zwrotka: filtr się otwiera
-  cue(12, R('detune', 14, 3));                                                          // grubszy dźwięk (rozstrojenie)
-  cue(20, W('sawtooth'), R('cutoff', 1100, 1), R('reso', 9, 4));                        // część molowa: piła, rezonans
-  cue(24, R('cutoff', 4000, 4));                                                        // przemiatanie filtrem
-  cue(28, R('lfoRate', 5, 1), R('lfoDepth', 1100, 2), R('feedback', 0.5, 2));           // LFO „wah”
+  cue(0,  R('volume', 0.65, 4), R('cutoff', 1600, 4));                                  // entrance: volume and filter
+  cue(6,  R('cutoff', 3200, 6));                                                        // verse: the filter opens
+  cue(12, R('detune', 14, 3));                                                          // fatter sound (detune)
+  cue(20, W('sawtooth'), R('cutoff', 1100, 1), R('reso', 9, 4));                        // minor section: saw, resonance
+  cue(24, R('cutoff', 4000, 4));                                                        // filter sweep
+  cue(28, R('lfoRate', 5, 1), R('lfoDepth', 1100, 2), R('feedback', 0.5, 2));           // LFO "wah"
   cue(34, R('lfoDepth', 0, 2), R('reso', 4, 2));
-  cue(36, W('square'), R('cutoff', 5500, 2), R('sub', 0.5, 2), R('mix', 0.3, 2));       // refren: kwadrat
-  cue(44, R('attack', 0.18, 2), R('release', 1.4, 2), R('volume', 0.75, 2));            // miękki „pad”
-  cue(52, W('sawtooth'), R('attack', 0.02, 1), R('release', 0.6, 1), R('reso', 12, 2), R('cutoff', 900, 6));   // zamykanie filtra
-  cue(58, R('cutoff', 6000, 4));                                                        // i otwarcie
+  cue(36, W('square'), R('cutoff', 5500, 2), R('sub', 0.5, 2), R('mix', 0.3, 2));       // chorus: square
+  cue(44, R('attack', 0.18, 2), R('release', 1.4, 2), R('volume', 0.75, 2));            // soft "pad"
+  cue(52, W('sawtooth'), R('attack', 0.02, 1), R('release', 0.6, 1), R('reso', 12, 2), R('cutoff', 900, 6));   // closing the filter
+  cue(58, R('cutoff', 6000, 4));                                                        // and opening
   cue(60, R('lfoRate', 7, 1), R('lfoDepth', 700, 1));
   cue(63, R('lfoDepth', 0, 1));
-  acts.push({ t: INTRO * 3 - 0.4, kind: 'oct', o: 4 });                                 // po intro: oktawa 4
-  acts.push({ t: REPRISE - 1.5, kind: 'oct', o: 5 });                                   // przed powtórką: oktawa 5
+  acts.push({ t: INTRO * 3 - 0.4, kind: 'oct', o: 4 });                                 // after the intro: octave 4
+  acts.push({ t: REPRISE - 1.5, kind: 'oct', o: 5 });                                   // before the repeat: octave 5
   cue(68, W('triangle'), R('reso', 3, 2), R('cutoff', 8000, 2), R('sustain', 0.5, 2),
-          R('sub', 0.15, 2), R('mix', 0.45, 2), R('feedback', 0.55, 2), R('delayTime', 0.65, 2));   // rozmarzone echo
+          R('sub', 0.15, 2), R('mix', 0.45, 2), R('feedback', 0.55, 2), R('delayTime', 0.65, 2));   // dreamy echo
   cue(76, W('sine'), R('release', 2, 2));
   cue(80, R('volume', 0.4, 4));
-  cue(END_BAR + 1, R('volume', 0, 2.6));                                                // wyciszenie z ogonem delaya
+  cue(END_BAR + 1, R('volume', 0, 2.6));                                                // fade-out with a delay tail
   acts.sort((a, b) => a.t - b.t);
 
-  /* ---------- Oś czasu w sekundach ---------- */
-  const LEAD = 0.6;                                    // chwila bezruchu przed pierwszą nutą
+  /* ---------- Timeline in seconds ---------- */
+  const LEAD = 0.6;                                    // a moment of stillness before the first note
   const sec = beats => LEAD + beats * BEAT;
   const TOTAL = sec((END_BAR + 1) * 3) + 2.6 * BAR + 1.5;
   const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
 
-  // Odcinki ruchu każdego suwaka: { t0, dur, from, to }; „from” = wartość w chwili startu
+  // Movement segments for each slider: { t0, dur, from, to }; "from" = value at the start time
   const segs = Object.fromEntries(Object.keys(START).map(id => [id, []]));
   const valueAt = (id, t) => {
     let v = START[id];
@@ -134,13 +134,13 @@
   const octAt = t => lastAct('oct', t, START_OCT);
   const waveChanges = acts.filter(a => a.kind === 'wave').map(a => sec(a.t));
 
-  /* ---------- Kto „trzyma” klawisz ----------
-     Melodia ma pierwszeństwo: akord nie uderza dźwięku, który śpiewa melodia, a gdy melodia wchodzi
-     na dźwięk akordu, przejmuje go (puszczenie akordu już go nie wyłączy).
-     Wynik: lista faktycznych naciśnięć/puszczeń (dla dźwięku) i odcinki świecenia klawiszy (dla obrazu). */
+  /* ---------- Who "holds" a key ----------
+     The melody has priority: a chord doesn't strike a note the melody is singing, and when the melody lands
+     on a chord note, it takes it over (releasing the chord no longer stops it).
+     Result: a list of actual presses/releases (for audio) and key-lighting segments (for video). */
   const raw = [];
   notes.forEach(o => { raw.push({ t: sec(o.t), on: o }); raw.push({ t: sec(o.t + o.d), off: o.n, o: o.o }); });
-  raw.sort((a, b) => a.t - b.t || (a.off != null ? -1 : 1));   // przy remisie najpierw puszczenia
+  raw.sort((a, b) => a.t - b.t || (a.off != null ? -1 : 1));   // on a tie, releases first
   const actions = [], lit = [], owner = new Map(), litFrom = new Map();
   for (const e of raw) {
     if (e.on) {
@@ -154,7 +154,7 @@
     }
   }
 
-  /* ---------- Dźwięk: render offline tym samym silnikiem (index.html) ---------- */
+  /* ---------- Audio: offline render with the same engine (index.html) ---------- */
   const SR = 44100;
   let rendered = null;
   const setInputs = t => {
@@ -164,14 +164,14 @@
 
   async function renderAudio() {
     const len = Math.ceil(TOTAL * SR);
-    // initAudio() tworzy kontekst przez window.AudioContext → na chwilę podmieniamy go na offline
+    // initAudio() creates the context via window.AudioContext → we temporarily swap it for an offline one
     const RealAC = window.AudioContext;
     window.AudioContext = function () { return new OfflineAudioContext(2, len, SR); };
     ctx = null; initAudio(); window.AudioContext = RealAC;
     const off = ctx, realResume = off.resume.bind(off);
-    off.resume = () => Promise.resolve();            // noteOn() woła resume(); wznawiamy sami po każdym kroku
+    off.resume = () => Promise.resolve();            // noteOn() calls resume(); we resume ourselves after each step
 
-    // Kroki co 128 próbek (kwant renderu): zdarzenia + co ~10 ms aktualizacja suwaków
+    // Steps of 128 samples (render quantum): events + slider updates every ~10 ms
     const Q = 128, buckets = new Map();
     const put = (t, x) => { const q = Math.max(1, Math.round(t * SR / Q)); if (q * Q >= len) return; if (!buckets.has(q)) buckets.set(q, []); if (x) buckets.get(q).push(x); };
     for (let t = 0; t < TOTAL; t += 0.01) put(t, null);
@@ -191,7 +191,7 @@
     return { sr: SR, seconds: rendered.duration, peak };
   }
 
-  // Porcja dźwięku (sekunda i) jako 16 bit stereo przeplatane, base64
+  // Audio chunk (second i) as 16-bit interleaved stereo, base64
   function audioChunk(i) {
     const a = rendered.getChannelData(0), b = rendered.getChannelData(1);
     const s0 = i * SR, s1 = Math.min(a.length, s0 + SR), out = new Int16Array((s1 - s0) * 2);
@@ -204,10 +204,10 @@
     return btoa(bin);
   }
 
-  /* ---------- Obraz: stan interfejsu w chwili t ---------- */
+  /* ---------- Video: interface state at time t ---------- */
   let scope = null;
   function frame(t) {
-    if (!scope) {   // własne płótno oscyloskopu (pętla z index.html rysuje dalej na starym, odłączonym)
+    if (!scope) {   // our own oscilloscope canvas (the index.html loop keeps drawing on the old, detached one)
       const old = document.getElementById('scope'); scope = old.cloneNode(); old.replaceWith(scope);
     }
     const o = octAt(t);
@@ -219,14 +219,14 @@
     }
     const w = document.querySelector(`input[name=wave][value=${waveAt(t)}]`);
     if (!w.checked) { w.checked = true; w.dispatchEvent(new Event('change')); }
-    // Wersja 2: fala to przyciski (bez suwaka), podświetlenie robi CSS; suwak z wersji 1 tylko, jeśli jest
+    // Version 2: waveform is buttons (no slider), CSS handles the highlight; the version 1 slider only if present
     const ws = document.getElementById('waveSlider');
     if (ws) ws.classList.toggle('grab', waveChanges.some(x => t >= x && t < x + 0.45));
 
     const on = new Set(lit.filter(([, a, b]) => t >= a && t < b).map(([n]) => n));
     for (const semi in keyEls) keyEls[semi].classList.toggle('on', on.has(baseNote() + +semi));
 
-    // Oscyloskop: ostatnie 2048 próbek wyrenderowanego dźwięku (jak AnalyserNode w instrumencie)
+    // Oscilloscope: the last 2048 samples of the rendered audio (like the AnalyserNode in the instrument)
     const g = scope.getContext('2d'), W2 = scope.width, H = scope.height;
     g.clearRect(0, 0, W2, H);
     g.strokeStyle = '#00ff94'; g.lineWidth = 2; g.shadowColor = 'rgba(0,255,148,.6)'; g.shadowBlur = 6;
