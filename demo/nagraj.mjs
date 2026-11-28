@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const URL = process.argv[2] || 'http://localhost:8002/mini-synth/';
+const URL = process.argv[2] || 'http://localhost:8002/mini-synth-v2/';
 const WORK = process.argv[3] || join(tmpdir(), 'mini-synth-demo');
 const OUT = join(HERE, 'mini-synth-daisy-bell.mp4');
 const VIEW = { width: 1100, height: 970 }, SCALE = 1.5, FPS = 30;

@@ -211,7 +211,7 @@
       const old = document.getElementById('scope'); scope = old.cloneNode(); old.replaceWith(scope);
     }
     const o = octAt(t);
-    if (octave !== o) { octave = o; document.getElementById('oct').textContent = o; }
+    if (octave !== o) { octave = o; renderOctave(); }
     for (const id in START) {
       const el = document.getElementById(id), v = valueAt(id, t);
       if (+el.value !== v) { el.value = v; el.dispatchEvent(new Event('input')); }
@@ -219,7 +219,9 @@
     }
     const w = document.querySelector(`input[name=wave][value=${waveAt(t)}]`);
     if (!w.checked) { w.checked = true; w.dispatchEvent(new Event('change')); }
-    document.getElementById('waveSlider').classList.toggle('grab', waveChanges.some(x => t >= x && t < x + 0.45));
+    // Wersja 2: fala to przyciski (bez suwaka), podświetlenie robi CSS; suwak z wersji 1 tylko, jeśli jest
+    const ws = document.getElementById('waveSlider');
+    if (ws) ws.classList.toggle('grab', waveChanges.some(x => t >= x && t < x + 0.45));
 
     const on = new Set(lit.filter(([, a, b]) => t >= a && t < b).map(([n]) => n));
     for (const semi in keyEls) keyEls[semi].classList.toggle('on', on.has(baseNote() + +semi));

@@ -41,13 +41,43 @@
     user-select: none; -webkit-user-select: none;
   }
   .abs { position: absolute; }
-  .cover-back { left: 0; top: 23px; width: 1020px; height: 855px; background: var(--body); border-radius: 12px; }
+  /* Spód / boki obudowy (widać je pod górną płytą i w zagłębieniu klawiatury): ciemniejszy pomarańcz, bo w cieniu */
+  .cover-back { left: 0; top: 23px; width: 1020px; height: 855px; border-radius: 12px;
+    background: linear-gradient(#e2602a, #c24e1c); }
   .cover { left: -7.24px; top: 0; width: 1054.4px; height: 887.2px; pointer-events: none; }
 
-  .logo { left: 128.5px; top: 12px; transform: translateX(-50%); font-size: 32px; white-space: nowrap; letter-spacing: -0.01em; }
+  /* ---------- Materiał górnej płyty: światło, krawędź, faktura ----------
+     Warstwy leżą nad grafiką obudowy, pod kontrolkami. Światło i faktura w trybie soft-light / overlay
+     zmieniają tylko jasność, więc pomarańcz zostaje tym samym kolorem.
+     Kształt jak płyta z Figmy (zaokrąglenia 12 / 20 / 10 px). Faktura to filtr SVG w kodzie
+     (data URI, działa też z file://), liczony w sRGB: domyślny linearRGB daje jaśniejsze ziarno i rozbiela kolor. Wariant: atrybut data-finish na #device (powder / soft / brushed / none). */
+  .finish { left: 0; top: 0; width: 1020px; height: 847px; border-radius: 12px 20px 10px 10px; pointer-events: none; overflow: hidden; }
+  .finish > div { position: absolute; inset: 0; border-radius: inherit; }
+  /* Światło z lewej u góry: jaśniej tam, ciemniej w prawym dolnym rogu. Środek = neutralna szarość #808080
+     (w soft-light nic nie zmienia), inaczej cała płyta jaśnieje i pomarańcz robi się pastelowy. */
+  .finish-light { background: linear-gradient(160deg, #fff 0%, #808080 30%, #808080 62%, #000 100%); mix-blend-mode: soft-light; opacity: .3; }
+  .finish-grain { mix-blend-mode: overlay; opacity: 0; }
+  /* Krawędź płyty: jasna fazka u góry, cień przy dolnej krawędzi */
+  .finish-edge { box-shadow: inset 0 2px 0 rgba(255,255,255,.38), inset 2px 0 0 rgba(255,255,255,.12),
+                             inset 0 -3px 5px rgba(0,0,0,.18), inset -2px 0 3px rgba(0,0,0,.08); }
+
+  /* Lakier proszkowy: drobne, wyraźne ziarno */
+  [data-finish="powder"] .finish-grain { opacity: .5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  /* Plastik soft-touch: bardzo drobne, miękkie ziarno i łagodniejsze światło */
+  [data-finish="soft"] .finish-grain { opacity: .28;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  [data-finish="soft"] .finish-light { opacity: .22; }
+  /* Szczotkowane aluminium (anodowane): poziome smugi */
+  [data-finish="brushed"] .finish-grain { opacity: .55;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='200'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  .logo { left: 20px; top: 12px; font-size: 32px; white-space: nowrap; letter-spacing: -0.01em; }
 
   /* ---------- Sekcje (ramka 3 px + czarny pasek z tytułem) ---------- */
-  .section { border: 3px solid #000; border-radius: 12px; }
+  /* Sekcje lekko wpuszczone w płytę: cień od górnej krawędzi do środka, jasny refleks pod dolną */
+  .section { border: 3px solid #000; border-radius: 12px;
+    box-shadow: inset 0 4px 8px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.35); }
   .section > h2 {
     position: absolute; left: -3px; right: -3px; top: -3px; height: 23px; margin: 0;
     background: #000; color: #fff; border-radius: 12px 12px 0 0;
@@ -122,25 +152,101 @@
   .vs .knob { left: 0; top: 0; width: 42px; height: 50px; }
 
   /* Fokus: widoczna obwódka wokół kontrolki */
-  .sr:focus-visible + .hs .track, .sr:focus-visible + .vs .track,
-  .wave:focus-within .vs .track { outline: 2px solid #000; outline-offset: 2px; }
+  .sr:focus-visible + .hs .track, .sr:focus-visible + .vs .track { outline: 2px solid #000; outline-offset: 2px; }
 
-  /* ---------- Wybór fali: ikony zawsze widoczne, wybrana świeci na zielono ---------- */
-  .wave .opt { position: absolute; left: 132px; height: 15px; display: flex; align-items: center; cursor: pointer; }
-  /* Ikony to SVG w kodzie (te same ścieżki co assets/wave-*.svg), kolor przez currentColor:
-     maski CSS z plikami nie działają, gdy strona jest otwarta prosto z dysku (file://) */
-  .wave .opt svg { position: absolute; overflow: visible; color: #000; transition: color .12s, filter .12s; }
-  .wave .opt span { position: absolute; left: 34px; top: 0; white-space: nowrap; }
-  .wave input:checked + .opt svg { color: var(--led); filter: drop-shadow(0 0 3px rgba(0,255,148,.7)); }
+  /* ---------- Wybór fali: 4 podświetlane przyciski z rysunkiem fali (jak banki A/B) ----------
+     4 stany = wartość cyfrowa, więc przyciski zamiast suwaka. Stan trzymają ukryte radia
+     (strzałki klawiatury działają), przycisk to <label>. Ikony to SVG w kodzie z currentColor:
+     maski CSS z plikami nie działają, gdy strona jest otwarta prosto z dysku (file://).
+     Wiersze wyrównane do siatki sekcji: przyciski na wysokości 2.–3. wiersza, podpisy w 4. */
+  .wave .wtray { position: absolute; left: 0; top: 30px; }
+  .wave .kbtn { width: 46px; height: 40px; }
+  .wave .kbtn svg { overflow: visible; }
+  .wave input:focus-visible + .kbtn { outline: 2px solid #000; outline-offset: 2px; }
+  .wave .wnames { position: absolute; left: 0; top: 87px; width: 202px; padding: 0 3px; display: flex; gap: 4px; font-size: 11px; }
+  .wave .wnames span { width: 46px; text-align: center; white-space: nowrap; }
 
   /* ---------- Ekran (oscyloskop) ---------- */
   .display {
-    left: 217px; top: 88px; width: 218px; height: 104px; border-radius: 20px; overflow: hidden;
+    left: 174.33px; top: 65px; width: 329.67px; height: 104px; cursor: pointer; outline: none; border-radius: 20px; overflow: hidden;
     border: 1px solid transparent;
     background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge);
     box-shadow: inset 0 -12px 16px rgba(0,0,0,.25);
   }
   .display canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Tekst na ekranie: jak oscyloskop, zielone „świecące” znaki. Fala zajmuje dolną połowę. */
+  .lcd { position: absolute; left: 14px; right: 14px; top: 11px; color: var(--led); text-shadow: 0 0 6px rgba(0,255,148,.55); pointer-events: none; }
+  .lcd-top { display: flex; gap: 8px; height: 12px; font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; white-space: nowrap; }
+  .lcd-top span { opacity: .7; }
+  .lcd-top #pCat { margin-left: auto; }
+  .lcd-top #pMsg { display: none; opacity: 1; }
+  .lcd-top.msg span { display: none; }
+  .lcd-top.msg #pMsg { display: inline; }
+  .lcd-name { margin-top: 7px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lcd-name #pDirty { opacity: .8; }
+  .lcd-name { padding-right: 18px; }
+  /* Ekran = przycisk listy presetów: strzałka ▾ w wierszu nazwy, jaśniej po najechaniu */
+  .lcd-caret { position: absolute; right: 0; top: 19px; font-size: 11px; opacity: .55; transition: opacity .15s, transform .15s; }
+  .display:hover .lcd-caret { opacity: 1; }
+  /* Tryb przeglądania (klik w ekran): zamiast nazwy i fali lista 5 presetów, bieżący w odwróconych kolorach jak na LCD */
+  .display.browse canvas, .display.browse .lcd-name, .display.browse .lcd-caret { visibility: hidden; }
+  .lcd-list { display: none; position: absolute; left: 0; right: 0; top: 16px; padding-right: 8px; pointer-events: auto; }
+  .display.browse .lcd-list { display: block; }
+  .lcd-row { display: flex; align-items: center; gap: 8px; height: 14px; padding: 0 5px; border-radius: 2px;
+    font-size: 12px; font-weight: 600; line-height: 14px; white-space: nowrap; cursor: pointer; }
+  .lcd-row:hover { background: rgba(0,255,148,.12); }
+  .lcd-row .n { width: 16px; opacity: .6; font-size: 10px; font-variant-numeric: tabular-nums; }
+  .lcd-row .t { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .lcd-row .c { font-size: 8px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; opacity: .55; }
+  .lcd-row.cur { background: var(--led); color: #03190e; text-shadow: none; box-shadow: 0 0 8px rgba(0,255,148,.45); }
+  .lcd-row.cur .n, .lcd-row.cur .c { opacity: .75; }
+  .lcd-row.empty { cursor: default; opacity: .75; }
+  .lcd-row.empty:hover { background: none; }
+  /* Pasek przewijania z prawej: gdzie jesteśmy na liście */
+  .lcd-scroll { position: absolute; right: 0; top: 0; width: 2px; height: 70px; border-radius: 1px; background: rgba(0,255,148,.15); }
+  .lcd-scroll i { position: absolute; left: 0; width: 2px; border-radius: 1px; background: var(--led); }
+  .display:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+
+
+  /* ---------- Przyciski z podświetleniem (banki A/B, strzałki presetów) ---------- */
+  /* Ciemna „ramka” jak w automatach perkusyjnych, klawisze z fazą; aktywny świeci na zielono jak diody */
+  .tray { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: #111;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.22); }
+  .kbtn { width: 34px; height: 22px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #cfcfcf; font: 800 12px/1 Inter, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(#3b3b3b, #232323);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6);
+    transition: background .1s, box-shadow .1s, color .1s; }
+  .kbtn svg { display: block; }
+  .kbtn:active, .kbtn.press { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.45); }
+  .kbtn.on, .kbtn.press, input:checked + .kbtn { color: #03190e;
+    background: linear-gradient(rgb(60,255,170), rgb(0,190,110));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.25), 0 0 10px rgba(1,236,137,.65); }
+  .kbtn:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  .kbtn:disabled { cursor: default; color: #5a5a5a; transform: none; }
+  .bank-tray { left: 174.33px; top: 186px; }
+  .bank-lbl { left: 262.33px; top: 194px; }
+  .arrow-tray { right: 516px; top: 186px; }   /* prawa krawędź = prawa krawędź ekranu (504) */
+  .pre-lbl { right: 604px; top: 194px; }
+
+
+  /* ---------- Oktawa: pionowa kolumna ▲ / cyfry 7–1 / ▼ między Volume a ekranem ----------
+     Strefa Volume / ekran / bank / preset = ustawienia globalne, niezapisywane w presecie (jak oktawa);
+     sekcje w czarnych ramkach to parametry brzmienia zapisywane w presecie, więc oktawa tam nie pasuje.
+     Pionowo, bo oktawa to góra/dół (strzałki ↑ ↓). Aktywna cyfra świeci na zielono, klik = skok. */
+  /* Górna lewa strefa: Volume od lewej krawędzi sekcji (20), Preset do prawej krawędzi Oscillatora (504),
+     między kolumnami (Volume, Octave, ekran, Preset) równe odstępy ~33,7 px; doły do dołu ADSR / LFO (214). */
+  .oct-lbl { left: 119.67px; top: 65px; transform: translateX(-50%); }
+  .oct-tray { left: 102.67px; top: 80px; flex-direction: column-reverse; align-items: center; }
+  .oct-tray .kbtn { width: 28px; height: 18px; }
+  .oct-leds { display: flex; flex-direction: column-reverse; }
+  .oct-led { width: 28px; height: 12px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 800 11px/12px Inter, "Helvetica Neue", Arial, sans-serif; color: #4a4a4a; text-align: center;
+    transition: color .1s, text-shadow .1s; }
+  .oct-led:hover { color: #7a7a7a; }
+  .oct-led.on { color: var(--led); text-shadow: 0 0 6px rgba(0,255,148,.75); }
+  .oct-led:focus-visible { outline: 2px solid var(--led); outline-offset: -2px; border-radius: 3px; }
 
   /* ---------- Klawiatura ---------- */
   .keybed { left: 20px; top: 432px; width: 980px; height: 388.24px; background: #1d1d1d; border-radius: 6.26px; touch-action: none; }
@@ -184,30 +290,108 @@
   /* ---------- Podpowiedź pod urządzeniem (poza projektem z Figmy) ---------- */
   .hint { margin: 18px 0 0; max-width: 1020px; width: 100%; color: rgba(0,0,0,.6); font-weight: 500; font-size: 13px; line-height: 1.6; text-align: center; }
   kbd { font: inherit; font-weight: 700; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.15); border-radius: 4px; padding: 0 5px; }
+
+  /* ---------- Elementy „niesyntezatorowe” (konto, zapis): płasko i minimalnie, nie skeuomorficznie ---------- */
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+    width: 100%; max-width: 1020px; margin: 0 0 14px; font: 500 13px/1.2 Inter, "Helvetica Neue", Arial, sans-serif; }
+  .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .bar-status { color: rgba(0,0,0,.6); margin-right: 4px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,.14); background: rgba(255,255,255,.65);
+    color: #111; font: inherit; font-weight: 500; cursor: pointer; transition: background .12s, opacity .12s; }
+  .btn:hover:not(:disabled) { background: #fff; }
+  .btn:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.primary { background: #111; border-color: #111; color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: #333; }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover:not(:disabled) { background: rgba(0,0,0,.06); }
+  .btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+  .btn.danger:hover:not(:disabled) { background: #b91c1c; }
+
+  .dlg { border: 0; border-radius: 12px; padding: 24px; width: min(380px, calc(100vw - 32px)); color: #111;
+    font: 400 14px/1.45 Inter, "Helvetica Neue", Arial, sans-serif;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 40px rgba(0,0,0,.2); }
+  .dlg::backdrop { background: rgba(0,0,0,.35); }
+  .dlg h3 { margin: 0 0 4px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .dlg .muted { margin: 0 0 16px; color: #666; font-size: 13px; }
+  .dlg label { display: block; margin-top: 12px; font-size: 13px; font-weight: 600; }
+  .dlg input, .dlg select { display: block; width: 100%; height: 36px; margin-top: 6px; padding: 0 10px; border: 1px solid #d4d4d8; border-radius: 8px;
+    background: #fff; color: #111; font: inherit; font-weight: 400; }
+  .dlg input:focus, .dlg select:focus { outline: none; border-color: #111; box-shadow: 0 0 0 3px rgba(0,0,0,.08); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 8px; background: #f4f4f5; }
+  .seg button { height: 30px; border: 0; border-radius: 6px; background: transparent; color: #666; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .seg button.on { background: #fff; color: #111; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .dlg .err { min-height: 18px; margin: 10px 0 0; color: #dc2626; font-size: 13px; }
+  .dlg .err.ok { color: #15803d; }
+  .dlg .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 </style>
 </head>
 <body>
 
+<!-- Pasek presetów i konta (poza urządzeniem, zwykły minimalistyczny interfejs) -->
+<header class="bar" id="bar">
+  <div class="bar-group" role="group" aria-label="Preset">
+    <button class="btn" id="btnSave" type="button">Save</button>
+    <button class="btn" id="btnSaveAs" type="button">Save as…</button>
+    <button class="btn ghost" id="btnRename" type="button">Rename</button>
+    <button class="btn ghost" id="btnDelete" type="button">Delete</button>
+  </div>
+  <div class="bar-group">
+    <span class="bar-status" id="acctStatus"></span>
+    <button class="btn primary" id="btnAuth" type="button">Sign in</button>
+  </div>
+</header>
+
 <div class="stage" id="stage">
-<div class="device" id="device">
+<div class="device" id="device" data-finish="powder">
   <div class="abs cover-back"></div>
   <img class="abs cover" src="assets/cover.svg" alt="">
+  <div class="abs finish" aria-hidden="true"><div class="finish-light"></div><div class="finish-grain"></div><div class="finish-edge"></div></div>
 
   <div class="abs logo">mini-synth</div>
 
   <!-- ===== Volume (suwak pionowy) ===== -->
-  <div class="abs" style="left:99px; top:65px; width:45px; height:149px">
+  <div class="abs" style="left:20px; top:65px; width:45px; height:149px">
     <div class="abs" style="left:22.5px; top:0; transform:translateX(-50%)">Volume</div>
     <input class="sr" type="range" id="volume" min="0" max="1" step="0.01" value="0.6" aria-label="Volume">
     <div class="vs" data-for="volume" style="left:1px; top:19px">
       <div class="track"></div><div class="slot"></div><div class="fill"></div>
       <div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>
     </div>
-    <output class="abs" for="volume" style="left:22px; top:134px; transform:translateX(-50%); white-space:nowrap"></output>
+    <output class="abs" for="volume" style="left:22px; top:137px; transform:translateX(-50%); white-space:nowrap"></output>
   </div>
 
   <!-- ===== Ekran: oscyloskop ===== -->
-  <div class="abs display"><canvas id="scope" width="436" height="208"></canvas></div>
+  <div class="abs display" id="display" tabindex="0" role="button" aria-expanded="false">
+    <canvas id="scope" width="659" height="208"></canvas>
+    <div class="lcd" aria-live="polite">
+      <div class="lcd-top" id="lcdTop"><span id="pBank">Factory</span><span id="pNum">01/01</span><span id="pCat"></span><span id="pMsg"></span></div>
+      <div class="lcd-name"><span id="pName">Init</span><span id="pDirty" hidden> *</span></div>
+      <span class="lcd-caret" aria-hidden="true">▾</span>
+      <div class="lcd-list" id="lcdList" role="listbox" aria-label="Presets"></div>
+    </div>
+  </div>
+
+  <div class="abs pre-lbl">Preset</div>
+  <div class="abs tray arrow-tray">
+    <button class="kbtn" id="prevPreset" type="button" aria-label="Previous preset"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M8 1L1.5 5L8 9Z" fill="currentColor"/></svg></button>
+    <button class="kbtn" id="nextPreset" type="button" aria-label="Next preset"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1L7.5 5L1 9Z" fill="currentColor"/></svg></button>
+  </div>
+
+  <!-- ===== Banki presetów: A = fabryczne, B = moje (działają naprzemiennie) ===== -->
+  <div class="abs tray bank-tray" role="group" aria-label="Preset bank">
+    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" aria-label="Bank A: factory presets">A</button>
+    <button class="kbtn" id="bankB" type="button" aria-pressed="false" aria-label="Bank B: user presets">B</button>
+  </div>
+  <div class="abs bank-lbl">Bank</div>
+
+  <!-- ===== Oktawa ===== -->
+  <div class="abs oct-lbl">Octave</div>
+  <div class="abs tray oct-tray" role="group" aria-label="Octave">
+    <button class="kbtn" id="octDown" type="button" aria-label="Octave down"><svg width="10" height="9" viewBox="0 0 10 9" aria-hidden="true"><path d="M1 1.5L9 1.5L5 8Z" fill="currentColor"/></svg></button>
+    <div class="oct-leds" id="octLeds"></div>
+    <button class="kbtn" id="octUp" type="button" aria-label="Octave up"><svg width="10" height="9" viewBox="0 0 10 9" aria-hidden="true"><path d="M1 7.5L9 7.5L5 1Z" fill="currentColor"/></svg></button>
+  </div>
 
   <!-- ===== ADSR Envelope ===== -->
   <div class="abs section" style="left:516px; top:65px; width:236px; height:149px">
@@ -224,38 +408,45 @@
 
   <!-- ===== LFO → Cutoff ===== -->
   <div class="abs section" style="left:764px; top:65px; width:236px; height:149px">
-    <h2>LFO → Cutoff</h2>
-    <div class="row" style="left:14px; top:29px"><span class="lbl">Rate</span>
+    <h2>LFO → Cutoff · Voice</h2>
+    <div class="row" style="left:14px; top:29px"><span class="lbl">LFO Rate</span>
       <input class="sr" type="range" id="lfoRate" min="0.1" max="12" step="0.1" value="4" aria-label="LFO rate"><div class="hs" data-for="lfoRate"></div><output class="val" for="lfoRate"></output></div>
-    <div class="row" style="left:14px; top:55px"><span class="lbl">Depth</span>
+    <div class="row" style="left:14px; top:55px"><span class="lbl">LFO Depth</span>
       <input class="sr" type="range" id="lfoDepth" min="0" max="2400" step="10" value="0" aria-label="LFO depth"><div class="hs" data-for="lfoDepth"></div><output class="val" for="lfoDepth"></output></div>
+    <div class="row" style="left:14px; top:81px"><span class="lbl">Glide</span>
+      <input class="sr" type="range" id="glide" min="0" max="1" step="0.01" value="0" aria-label="Glide time"><div class="hs" data-for="glide"></div><output class="val" for="glide"></output></div>
+    <div class="row" style="left:14px; top:107px"><span class="lbl">Mode</span>
+      <input class="sr" type="range" id="mono" min="0" max="1" step="1" value="0" aria-label="Voice mode: poly or mono"><div class="hs" data-for="mono"></div><output class="val" for="mono"></output></div>
   </div>
 
   <!-- ===== Oscillator ===== -->
   <div class="abs section" style="left:20px; top:237px; width:484px; height:149px">
     <h2>Oscillator</h2>
 
-    <!-- Fala: 4 radia (stan) + pionowy suwak krokowy + klikalne ikony -->
+    <!-- Fala: 4 radia (stan) + podświetlane przyciski z rysunkiem fali -->
     <div class="wave abs" role="radiogroup" aria-label="Waveform" style="left:14px; top:25px; width:210px; height:110px">
       <span class="abs" style="left:0; top:9px">Waveform</span>
-      <div class="vs" id="waveSlider" style="left:63px; top:0">
-        <div class="track"></div><div class="slot"></div>
-        <div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>
+      <div class="tray wtray">
+        <input class="sr" type="radio" name="wave" id="w-square" value="square">
+        <label class="kbtn" for="w-square" title="Square"><svg width="24" height="10" viewBox="0 0 24 10" fill="none" aria-hidden="true"><path d="M1 9V1H7V9H13V1H19V9H23" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+        <input class="sr" type="radio" name="wave" id="w-saw" value="sawtooth" checked>
+        <label class="kbtn" for="w-saw" title="Sawtooth"><svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true"><path d="M1 9L10 1V9L19 1V9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+        <input class="sr" type="radio" name="wave" id="w-sine" value="sine">
+        <label class="kbtn" for="w-sine" title="Sine"><svg width="24" height="12.5" viewBox="0 0 24 12.5" fill="none" aria-hidden="true"><path d="M1 6.25C4 -0.75 8 -0.75 12 6.25C16 13.25 20 13.25 23 6.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+        <input class="sr" type="radio" name="wave" id="w-triangle" value="triangle">
+        <label class="kbtn" for="w-triangle" title="Triangle"><svg width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true"><path d="M1 5.5L6 1L12 10L18 1L23 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
       </div>
-      <input class="sr" type="radio" name="wave" id="w-square" value="square">
-      <label class="opt" for="w-square" style="top:9px"><svg style="left:-1px; top:2px" width="24" height="10" viewBox="0 0 24 10" fill="none" aria-hidden="true"><path d="M1 9V1H7V9H13V1H19V9H23" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Square</span></label>
-      <input class="sr" type="radio" name="wave" id="w-saw" value="sawtooth" checked>
-      <label class="opt" for="w-saw" style="top:35px"><svg style="left:1px; top:1px" width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true"><path d="M1 9L10 1V9L19 1V9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sawtooth</span></label>
-      <input class="sr" type="radio" name="wave" id="w-sine" value="sine">
-      <label class="opt" for="w-sine" style="top:61px"><svg style="left:-1px; top:0" width="24" height="12.5" viewBox="0 0 24 12.5" fill="none" aria-hidden="true"><path d="M1 6.25C4 -0.75 8 -0.75 12 6.25C16 13.25 20 13.25 23 6.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sine</span></label>
-      <input class="sr" type="radio" name="wave" id="w-triangle" value="triangle">
-      <label class="opt" for="w-triangle" style="top:87px"><svg style="left:-1px; top:2px" width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true"><path d="M1 5.5L6 1L12 10L18 1L23 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Triangle</span></label>
+      <div class="wnames" aria-hidden="true"><span>Square</span><span>Saw</span><span>Sine</span><span>Triangle</span></div>
     </div>
 
     <div class="row" style="left:262px; top:29px"><span class="lbl">Detune</span>
       <input class="sr" type="range" id="detune" min="0" max="30" step="1" value="8" aria-label="Detune"><div class="hs" data-for="detune"></div><output class="val" for="detune"></output></div>
     <div class="row" style="left:262px; top:55px"><span class="lbl">Sub (−1 oct)</span>
       <input class="sr" type="range" id="sub" min="0" max="1" step="0.01" value="0.3" aria-label="Sub oscillator level"><div class="hs" data-for="sub"></div><output class="val" for="sub"></output></div>
+    <div class="row" style="left:262px; top:81px"><span class="lbl">Osc 2 Pitch</span>
+      <input class="sr" type="range" id="osc2" min="-12" max="24" step="1" value="0" aria-label="Oscillator 2 interval in semitones"><div class="hs" data-for="osc2"></div><output class="val" for="osc2"></output></div>
+    <div class="row" style="left:262px; top:107px"><span class="lbl">Noise</span>
+      <input class="sr" type="range" id="noise" min="0" max="1" step="0.01" value="0" aria-label="Noise level"><div class="hs" data-for="noise"></div><output class="val" for="noise"></output></div>
   </div>
 
   <!-- ===== Filter ===== -->
@@ -265,6 +456,10 @@
       <input class="sr" type="range" id="cutoff" min="60" max="12000" step="1" value="2400" aria-label="Cutoff"><div class="hs" data-for="cutoff"></div><output class="val" for="cutoff"></output></div>
     <div class="row" style="left:14px; top:55px"><span class="lbl">Resonance</span>
       <input class="sr" type="range" id="reso" min="0.1" max="20" step="0.1" value="3" aria-label="Resonance"><div class="hs" data-for="reso"></div><output class="val" for="reso"></output></div>
+    <div class="row" style="left:14px; top:81px"><span class="lbl">Env Amount</span>
+      <input class="sr" type="range" id="fenv" min="0" max="6000" step="50" value="0" aria-label="Filter envelope amount"><div class="hs" data-for="fenv"></div><output class="val" for="fenv"></output></div>
+    <div class="row" style="left:14px; top:107px"><span class="lbl">Env Decay</span>
+      <input class="sr" type="range" id="fdecay" min="0.01" max="2" step="0.01" value="0.3" aria-label="Filter envelope decay"><div class="hs" data-for="fdecay"></div><output class="val" for="fdecay"></output></div>
   </div>
 
   <!-- ===== Delay ===== -->
@@ -284,10 +479,62 @@
 </div>
 
 <p class="hint">
-  Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P</kbd>.
-  Octave: <kbd>Z</kbd> down, <kbd>X</kbd> up (current: <b id="oct">4</b>).
+  Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P ;</kbd>.
+  Octave: <kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>Z</kbd> <kbd>X</kbd>).
+  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display. Click the display to keep the list open (<kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Esc</kbd> closes).
   <span id="midi">MIDI: checking…</span>
 </p>
+
+<!-- ===== Okna dialogowe ===== -->
+<dialog class="dlg" id="authDlg">
+  <form id="authForm" novalidate>
+    <h3 id="authTitle">Sign in</h3>
+    <p class="muted" id="authLead">Save your own presets and settings to your account.</p>
+    <div class="seg" role="tablist">
+      <button type="button" data-mode="in" class="on" role="tab">Sign in</button>
+      <button type="button" data-mode="up" role="tab">Create account</button>
+    </div>
+    <label>Email <input type="email" id="authEmail" autocomplete="email" required></label>
+    <label>Password <input type="password" id="authPass" autocomplete="current-password" minlength="6" required></label>
+    <p class="err" id="authErr" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="saveDlg">
+  <form id="saveForm" novalidate>
+    <h3 id="saveTitle">Save preset</h3>
+    <p class="muted" id="saveLead">Your preset is saved to your account.</p>
+    <label>Name <input type="text" id="saveName" maxlength="32" autocomplete="off" required></label>
+    <label>Category <select id="saveCat"></select></label>
+    <p class="err" id="saveErr" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="saveSubmit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="delDlg">
+  <form id="delForm">
+    <h3>Delete preset?</h3>
+    <p class="muted" id="delLead"></p>
+    <p class="err" id="delErr" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn danger" id="delSubmit">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Presety fabryczne (kopia w kodzie), biblioteka Supabase (vendor), klucze, warstwa danych -->
+<script src="presets-factory.js"></script>
+<script src="vendor/supabase/supabase.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
 
 <script>
 /* ============================================================
@@ -299,17 +546,29 @@ function fit() {
   document.getElementById('device').style.transform = `scale(${s})`;
   const st = document.getElementById('stage');
   st.style.width = DEV_W * s + 'px'; st.style.height = DEV_H * s + 'px';
+  document.getElementById('bar').style.width = DEV_W * s + 'px';   // pasek konta tak szeroki jak urządzenie
 }
 addEventListener('resize', fit); fit();
+// Podgląd wariantu materiału: ?finish=powder | soft | brushed | none (do porównania)
+{ const f = new URLSearchParams(location.search).get('finish'); if (f) document.getElementById('device').dataset.finish = f; }
 
 /* ============================================================
    1. Silnik audio (Web Audio API)
-   Graf: [osc + osc2 + sub] → voiceGain(ADSR) → filter → dry ┬→ master
-                                                           └→ delay → wet ┘
+   Graf jednego głosu:
+     [osc1 + osc2 (interwał, detune ±) + sub (−1 okt) + szum] → filtr głosu → amp (ADSR) → bus
+   Filtr jest osobny dla każdego głosu, bo ma własną obwiednię (Env Amt / Env Decay).
+   LFO moduluje `detune` filtrów wszystkich głosów (wspólny lfoGain podłączony do każdego).
+   bus ┬→ dry ─────────────────────┬→ master → limiter → analizator → wyjście
+       └→ delay ⟲ feedback → wet ──┘
    ============================================================ */
 let ctx = null;
-let filter, master, delay, feedbackGain, wetGain, dryGain, analyser, lfo, lfoGain;
-const voices = new Map();            // nuta MIDI → aktywny głos
+let bus, master, delay, feedbackGain, wetGain, dryGain, analyser, lfo, lfoGain, noiseBuffer;
+const voices = new Map();            // nuta MIDI → aktywny głos (tryb Poly)
+let monoVoice = null;                // jedyny głos w trybie Mono
+const monoStack = [];                // trzymane klawisze w trybie Mono (ostatni brzmi)
+let lastFreq = null;                 // częstotliwość ostatniej nuty: stąd startuje glide
+let live = {};                       // ostatnio zastosowane parametry głosów (zmiany na żywo)
+const NOISE_LVL = 0.5;               // szum ma większą energię niż oscylator, więc ściszamy
 
 const $ = id => document.getElementById(id);
 const val = id => parseFloat($(id).value);
@@ -319,21 +578,24 @@ function initAudio() {
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
 
-  filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
+  bus = ctx.createGain();
 
-  // LFO moduluje parametr `detune` filtra (w centach), czyli przesuwa cutoff
   lfo = ctx.createOscillator();
   lfoGain = ctx.createGain();
-  lfo.connect(lfoGain).connect(filter.detune);
+  lfo.connect(lfoGain);              // do filtrów podłącza się każdy głos osobno
   lfo.start();
+
+  // Biały szum: 2 s w buforze, zapętlany w każdym głosie od losowego miejsca
+  noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const nd = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
 
   dryGain = ctx.createGain();
   wetGain = ctx.createGain();
   delay = ctx.createDelay(1.5);
   feedbackGain = ctx.createGain();
-  filter.connect(dryGain);
-  filter.connect(delay);
+  bus.connect(dryGain);
+  bus.connect(delay);
   delay.connect(feedbackGain).connect(delay);   // pętla sprzężenia zwrotnego
   delay.connect(wetGain);
 
@@ -346,15 +608,17 @@ function initAudio() {
   wetGain.connect(master);
   master.connect(limiter).connect(analyser).connect(ctx.destination);
 
+  live = {};
   applyParams();
 }
 
-// Parametry globalne (zmieniane na żywo suwakami)
+const allVoices = () => monoVoice ? [...voices.values(), monoVoice] : [...voices.values()];
+const osc2Ratio = () => Math.pow(2, val('osc2') / 12);
+
+// Parametry zmieniane na żywo: globalne (LFO, delay, głośność) i trzymanych nut (fala, strojenie, filtr…)
 function applyParams() {
   if (!ctx) return;
   const t = ctx.currentTime, k = 0.015;   // krótki czas wygładzenia, żeby nie trzaskało
-  filter.frequency.setTargetAtTime(val('cutoff'), t, k);
-  filter.Q.setTargetAtTime(val('reso'), t, k);
   lfo.frequency.setTargetAtTime(val('lfoRate'), t, k);
   lfoGain.gain.setTargetAtTime(val('lfoDepth'), t, k);
   delay.delayTime.setTargetAtTime(val('delayTime'), t, k);
@@ -362,56 +626,128 @@ function applyParams() {
   wetGain.gain.setTargetAtTime(val('mix'), t, k);
   dryGain.gain.setTargetAtTime(1 - val('mix') * 0.5, t, k);
   master.gain.setTargetAtTime(val('volume') * 0.5, t, k);
+
+  // Głosy aktualizujemy tylko o to, co się zmieniło (np. nie psujemy trwającego glide)
+  const p = { wave: waveType(), detune: val('detune'), osc2: val('osc2'), sub: val('sub'),
+              noise: val('noise'), cutoff: val('cutoff'), reso: val('reso') };
+  allVoices().forEach(v => {
+    if (p.wave !== live.wave) { v.osc1.type = p.wave; v.osc2.type = p.wave; }
+    if (p.detune !== live.detune) { v.osc1.detune.setTargetAtTime(-p.detune, t, k); v.osc2.detune.setTargetAtTime(p.detune, t, k); }
+    if (p.osc2 !== live.osc2) v.osc2.frequency.setTargetAtTime(v.f * osc2Ratio(), t, k);
+    if (p.sub !== live.sub) v.subGain.gain.setTargetAtTime(p.sub, t, k);
+    if (p.noise !== live.noise) v.noiseGain.gain.setTargetAtTime(p.noise * NOISE_LVL, t, k);
+    if (p.cutoff !== live.cutoff) v.vf.frequency.setTargetAtTime(p.cutoff, t, k);
+    if (p.reso !== live.reso) v.vf.Q.setTargetAtTime(p.reso, t, k);
+  });
+  live = p;
 }
 
 const midiToFreq = n => 440 * Math.pow(2, (n - 69) / 12);
 
-function noteOn(note, velocity = 1) {
-  initAudio();
-  if (ctx.state === 'suspended') ctx.resume();
-  if (voices.has(note)) noteOff(note, true);
+// Wysokość głosu: osc1 = f, osc2 = f × interwał, sub = f / 2.
+// glide > 0: płynne dojście (portamento), from: częstotliwość startowa nowego głosu.
+function setPitch(v, f, t, glide, from) {
+  v.f = f;
+  [[v.osc1.frequency, 1], [v.osc2.frequency, osc2Ratio()], [v.sub.frequency, 0.5]].forEach(([p, r]) => {
+    if (from != null) p.setValueAtTime(from * r, t);
+    else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }   // zacznij od bieżącej wysokości
+    if (glide > 0) p.setTargetAtTime(f * r, t, glide / 4);
+    else p.setValueAtTime(f * r, t);
+  });
+}
 
-  const t = ctx.currentTime;
-  const f = midiToFreq(note);
-  const type = waveType();
+function makeVoice(note, velocity) {
+  const t = ctx.currentTime, f = midiToFreq(note), type = waveType();
+  const glide = val('glide');
 
-  const osc1 = ctx.createOscillator();  osc1.type = type; osc1.frequency.value = f;
-  const osc2 = ctx.createOscillator();  osc2.type = type; osc2.frequency.value = f;
-  osc2.detune.value = val('detune');    // lekko rozstrojony = „tłustszy” dźwięk
-  osc1.detune.value = -val('detune');
-  const sub = ctx.createOscillator();   sub.type = 'sine'; sub.frequency.value = f / 2;
+  const osc1 = ctx.createOscillator();  osc1.type = type; osc1.detune.value = -val('detune');
+  const osc2 = ctx.createOscillator();  osc2.type = type; osc2.detune.value = val('detune');  // rozstrojony = „tłustszy”
+  const sub = ctx.createOscillator();   sub.type = 'sine';
   const subGain = ctx.createGain();     subGain.gain.value = val('sub');
+  const noise = ctx.createBufferSource(); noise.buffer = noiseBuffer; noise.loop = true;
+  const noiseGain = ctx.createGain();   noiseGain.gain.value = val('noise') * NOISE_LVL;
+
+  const vf = ctx.createBiquadFilter();  // filtr tego głosu
+  vf.type = 'lowpass'; vf.frequency.value = val('cutoff'); vf.Q.value = val('reso');
+  lfoGain.connect(vf.detune);
 
   const amp = ctx.createGain();         // tu żyje obwiednia ADSR
-  osc1.connect(amp); osc2.connect(amp); sub.connect(subGain).connect(amp);
-  amp.connect(filter);
+  osc1.connect(vf); osc2.connect(vf); sub.connect(subGain).connect(vf); noise.connect(noiseGain).connect(vf);
+  vf.connect(amp).connect(bus);
 
-  // ADSR: 0 → szczyt (attack) → poziom sustain (decay)
+  const v = { note, f, osc1, osc2, sub, subGain, noise, noiseGain, vf, amp };
+  setPitch(v, f, t, glide, glide > 0 && lastFreq ? lastFreq : f);
+
+  // ADSR głośności: 0 → szczyt (attack) → poziom sustain (decay)
   const A = val('attack'), D = val('decay'), S = val('sustain');
   const peak = 0.3 * velocity;
   amp.gain.setValueAtTime(0, t);
   amp.gain.linearRampToValueAtTime(peak, t + A);
   amp.gain.setTargetAtTime(peak * S, t + A, D / 3);
 
-  osc1.start(t); osc2.start(t); sub.start(t);
-  voices.set(note, { osc1, osc2, sub, amp });
-  setKeyState(note, true);
+  // Obwiednia filtra: cutoff rośnie o Env Amt (w centach) w czasie ataku, potem wraca w czasie Env Decay.
+  // Działa na wewnętrzną wartość `detune`; LFO dodaje się do niej, bo jest podłączone jako sygnał.
+  const E = val('fenv');
+  vf.detune.setValueAtTime(0, t);
+  if (E > 0) {
+    vf.detune.linearRampToValueAtTime(E, t + A);
+    vf.detune.setTargetAtTime(0, t + A, val('fdecay') / 3);
+  }
+
+  osc1.start(t); osc2.start(t); sub.start(t); noise.start(t, Math.random() * 1.5);
+  lastFreq = f;
+  return v;
 }
 
-function noteOff(note, immediate = false) {
-  const v = voices.get(note);
-  if (!v) return;
-  voices.delete(note);
-  setKeyState(note, false);
-
+function releaseVoice(v, immediate = false) {
   const t = ctx.currentTime;
   const R = immediate ? 0.02 : val('release');
   v.amp.gain.cancelScheduledValues(t);
   v.amp.gain.setValueAtTime(v.amp.gain.value, t);     // zacznij od aktualnego poziomu
   v.amp.gain.setTargetAtTime(0, t, R / 4);            // release: wygaszanie
   const end = t + R + 0.1;
-  [v.osc1, v.osc2, v.sub].forEach(o => o.stop(end));  // sprzątanie, bez wycieku węzłów
-  v.osc1.onended = () => v.amp.disconnect();
+  [v.osc1, v.osc2, v.sub, v.noise].forEach(o => o.stop(end));  // sprzątanie, bez wycieku węzłów
+  v.osc1.onended = () => { v.amp.disconnect(); try { lfoGain.disconnect(v.vf.detune); } catch (e) {} };
+}
+
+function noteOn(note, velocity = 1) {
+  initAudio();
+  if (ctx.state === 'suspended') ctx.resume();
+  if (val('mono')) return monoOn(note, velocity);
+  if (voices.has(note)) { releaseVoice(voices.get(note), true); voices.delete(note); }
+  voices.set(note, makeVoice(note, velocity));
+  setKeyState(note, true);
+}
+
+function noteOff(note, immediate = false) {
+  if (!ctx) return;
+  const i = monoStack.indexOf(note);
+  if (i >= 0) return monoOff(note, i);
+  const v = voices.get(note);
+  if (!v) return;
+  voices.delete(note);
+  setKeyState(note, false);
+  releaseVoice(v, immediate);
+}
+
+// Tryb Mono: jeden głos, legato (obwiednie nie startują od nowa, gdy trzymasz poprzedni klawisz),
+// po puszczeniu klawisza wraca do ostatniego wciąż trzymanego
+function monoOn(note, velocity) {
+  const i = monoStack.indexOf(note);
+  if (i >= 0) monoStack.splice(i, 1);
+  monoStack.push(note);
+  setKeyState(note, true);
+  if (monoVoice) { setPitch(monoVoice, midiToFreq(note), ctx.currentTime, val('glide')); lastFreq = monoVoice.f; }
+  else monoVoice = makeVoice(note, velocity);
+}
+
+function monoOff(note, i) {
+  monoStack.splice(i, 1);
+  setKeyState(note, false);
+  if (!monoVoice) return;
+  if (!monoStack.length) { releaseVoice(monoVoice); monoVoice = null; return; }
+  setPitch(monoVoice, midiToFreq(monoStack[monoStack.length - 1]), ctx.currentTime, val('glide'));
+  lastFreq = monoVoice.f;
 }
 
 /* ============================================================
@@ -427,6 +763,9 @@ const fmt = {
   delayTime: v => Math.round(v * 1000) + ' ms', feedback: v => Math.round(v * 100) + '%',
   mix: v => Math.round(v * 100) + '%', volume: v => Math.round(v * 100) + ' %',
   detune: v => v + ' ct', sub: v => Math.round(v * 100) + ' %',
+  osc2: v => (v > 0 ? '+' : '') + v + ' st', noise: v => Math.round(v * 100) + '%',
+  fenv: v => v ? '+' + (v / 1200).toFixed(1) + ' oct' : 'Off', fdecay: v => v.toFixed(2) + ' s',
+  glide: v => v ? Math.round(v * 1000) + ' ms' : 'Off', mono: v => v ? 'Mono' : 'Poly',
 };
 
 const VS_TRAVEL = 70;   // droga gałki suwaka pionowego w px (Figma: 58, wydłużona, żeby 0% było bliżej dna)
@@ -485,28 +824,17 @@ document.querySelectorAll('input[type=range]').forEach(input => {
   draw();
 });
 
-/* Wybór fali: pionowy suwak krokowy, 4 pozycje równo z etykietami */
+/* Wybór fali: 4 przyciski (radia); podświetlenie wybranego robi CSS (input:checked + .kbtn) */
 const waveInputs = [...document.querySelectorAll('input[name=wave]')];
-const waveKnob = $('waveSlider').querySelector('.knob');
-const WAVE_TOP = i => -1.5 + i * 26;                  // środek LED-a na wysokości i-tej etykiety
-function drawWave() {
-  const i = waveInputs.findIndex(r => r.checked);
-  waveKnob.style.top = WAVE_TOP(i) + 'px';
-}
-waveInputs.forEach(r => r.addEventListener('change', drawWave));
-dragFraction($('waveSlider'), f => {
-  const y = (1 - f) * 108;                            // pozycja w px od góry suwaka
-  const i = Math.min(3, Math.max(0, Math.round((y - 16.5) / 26)));
-  if (!waveInputs[i].checked) { waveInputs[i].checked = true; drawWave(); }
-  waveInputs[i].focus({ preventScroll: true });
-}, true);
-drawWave();
+waveInputs.forEach(r => r.addEventListener('change', applyParams));
 
 /* ============================================================
    3. Klawiatura ekranowa + klawiatura komputera
    ============================================================ */
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
-const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14, p:15 };
+const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14, p:15, ';':16 };   // ; = ostatni klawisz (na prawo od L)
+// Nazwa klawisza bez Shift: małe litery, „:” → „;” (inaczej Shift w trakcie grania zostawiłby wiszącą nutę)
+const keyName = e => e.key === ':' ? ';' : e.key.toLowerCase();
 const keyLabel = {}; Object.entries(KEYMAP).forEach(([k, s]) => keyLabel[s] = k.toUpperCase());
 
 let octave = 4;                       // C4 = nuta MIDI 60
@@ -566,20 +894,59 @@ function setKeyState(note, on) {
 }
 
 const held = new Set();
+// Gdy piszesz w polu tekstowym albo jest otwarte okno dialogowe, klawisze nie grają
+const typing = e => !!(e.target.closest && e.target.closest('dialog')) ||
+  (e.target.matches && e.target.matches('input[type=text], input[type=email], input[type=password], select, textarea'));
+/* Oktawa 1–7 (C4 = oktawa 4 na pierwszym klawiszu). Widoczna na urządzeniu: ▼ / ▲ i rząd cyfr. */
+const octLeds = [];
+for (let o = 1; o <= 7; o++) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'oct-led'; b.textContent = o; b.setAttribute('aria-label', 'Octave ' + o);
+  b.addEventListener('click', () => { setOctave(o); saveSettingsSoon(); });
+  $('octLeds').appendChild(b); octLeds.push(b);
+}
+function renderOctave() {
+  octLeds.forEach((b, i) => { const on = i + 1 === octave; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('octDown').disabled = octave <= 1; $('octUp').disabled = octave >= 7;
+}
+function setOctave(o) {
+  releaseAll(); octave = Math.min(7, Math.max(1, o));
+  renderOctave();
+}
+$('octDown').addEventListener('click', () => { setOctave(octave - 1); saveSettingsSoon(); });
+$('octUp').addEventListener('click', () => { setOctave(octave + 1); saveSettingsSoon(); });
+renderOctave();
+
+/* Strzałki klawiatury: ← → = preset (jak strzałki ◀ ▶ pod ekranem), ↑ ↓ = oktawa (jak ▼ ▲).
+   Wyjątek: gdy do suwaka albo fali doszedłeś klawiszem Tab, strzałki zmieniają tę
+   kontrolkę (dostępność). Po kliknięciu myszą kontrolka też ma fokus, ale strzałki działają globalnie. */
+let kbNav = false;
+addEventListener('keydown', e => { if (e.key === 'Tab') kbNav = true; }, true);
+addEventListener('pointerdown', () => { kbNav = false; }, true);
+const arrowsOwnedBy = el => kbNav && el.matches && el.matches('input[type=range], input[type=radio]');
+const ARROWS = { ArrowLeft: ['preset', -1], ArrowRight: ['preset', 1], ArrowDown: ['oct', -1], ArrowUp: ['oct', 1] };
+
 addEventListener('keydown', e => {
-  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if (k === 'z' || k === 'x') {
-    releaseAll(); octave = Math.min(7, Math.max(1, octave + (k === 'x' ? 1 : -1)));
-    $('oct').textContent = octave; return;
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  const a = ARROWS[e.key];
+  if (a) {
+    if (arrowsOwnedBy(e.target)) return;
+    e.preventDefault();                                    // bez przewijania strony i zmiany suwaka
+    if (a[0] === 'preset') e.shiftKey ? jumpCategory(a[1]) : stepPreset(a[1]);   // przytrzymanie = przewijanie
+    else if (browse === 'hold') stepPreset(-a[1]);         // lista przytrzymana klikiem: ↓ = następny, ↑ = poprzedni
+    else if (!e.repeat) { setOctave(octave + a[1]); saveSettingsSoon(); }
+    return;
   }
+  if (e.repeat) return;
+  const k = keyName(e);
+  if (k === 'z' || k === 'x') { setOctave(octave + (k === 'x' ? 1 : -1)); saveSettingsSoon(); return; }
   if (k in KEYMAP && !held.has(k)) { held.add(k); noteOn(baseNote() + KEYMAP[k]); }
 });
 addEventListener('keyup', e => {
-  const k = e.key.toLowerCase();
+  const k = keyName(e);
   if (held.has(k)) { held.delete(k); noteOff(baseNote() + KEYMAP[k]); }
 });
-function releaseAll() { held.clear(); [...voices.keys()].forEach(n => noteOff(n)); }
+function releaseAll() { held.clear(); [...voices.keys(), ...monoStack].forEach(n => noteOff(n)); }
 addEventListener('blur', releaseAll);
 
 /* ============================================================
@@ -606,9 +973,11 @@ function onMidi(m) {
 /* ============================================================
    5. Oscyloskop (AnalyserNode → canvas). Przed startem dźwięku:
       płaska zielona linia, jak w projekcie (Line 1).
+      Fala zajmuje dolną część ekranu, nad nią jest nazwa presetu.
    ============================================================ */
 (function drawScope() {
   const c = $('scope'), g = c.getContext('2d');
+  const TOP = 98, H = 104;                            // pasmo fali w pikselach canvasu (ekran 2×)
   let data = null;
   (function frame() {
     g.clearRect(0, 0, c.width, c.height);
@@ -619,16 +988,458 @@ function onMidi(m) {
       data = data || new Uint8Array(analyser.fftSize);
       analyser.getByteTimeDomainData(data);
       for (let i = 0; i < data.length; i += 2) {
-        const x = i / data.length * c.width, y = data[i] / 255 * c.height;
+        const x = i / data.length * c.width, y = TOP + data[i] / 255 * H;
         i ? g.lineTo(x, y) : g.moveTo(x, y);
       }
     } else {
-      g.moveTo(0, c.height / 2); g.lineTo(c.width, c.height / 2);
+      g.moveTo(0, TOP + H / 2); g.lineTo(c.width, TOP + H / 2);
     }
     g.stroke();
     requestAnimationFrame(frame);
   })();
 })();
+
+/* ============================================================
+   6. Presety: banki (A = fabryczne, B = moje), wczytywanie, strzałki, lista, ekran
+   Preset = nazwa, kategoria i params (wszystkie suwaki brzmienia + fala; bez głośności).
+   Strzałki, kółko i lista działają tylko w wybranym banku; każdy bank pamięta swoją pozycję.
+   ============================================================ */
+const PARAM_IDS = ['detune', 'sub', 'osc2', 'noise', 'attack', 'decay', 'sustain', 'release',
+  'cutoff', 'reso', 'fenv', 'fdecay', 'lfoRate', 'lfoDepth', 'glide', 'mono', 'delayTime', 'feedback', 'mix'];
+const CATEGORIES = ['Init', 'Bass', 'Lead', 'Pad', 'Pluck', 'Keys', 'FX'];
+const PRESET_FORMAT = 1;                       // wersja formatu params (rośnie przy zmianie silnika)
+
+function currentParams() {
+  const p = { wave: waveType() };
+  PARAM_IDS.forEach(id => p[id] = val(id));
+  return p;
+}
+const DEFAULTS = currentParams();              // wartości startowe z HTML: uzupełniają brakujące pola starszych presetów
+
+const fromCode = () => (window.FACTORY_PRESETS || []).map(p => ({ ...p, factory: true }));
+let factory = fromCode();                      // kopia w kodzie; po połączeniu z bazą zastępuje ją wersja z bazy
+let mine = [];                                 // presety zalogowanego użytkownika
+let bank = 'A';                                // 'A' = fabryczne, 'B' = moje
+const bankPos = { A: 0, B: 0 };                // ostatnia pozycja w każdym banku
+let presets = [];                              // lista wybranego banku (to, co przewijają strzałki)
+let cur = 0, dirty = false, loading = false;
+
+const keyOf = p => p.factory ? 'f:' + p.slug : 'u:' + p.id;
+function rebuildList(keepKey) {
+  mine.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  presets = bank === 'A' ? factory : mine;
+  const i = keepKey ? presets.findIndex(p => keyOf(p) === keepKey) : -1;
+  cur = i >= 0 ? i : Math.max(0, Math.min(cur, presets.length - 1));
+}
+
+// Zmiana banku bez wczytywania presetu (np. po zapisie nowego: brzmienie już jest właściwe)
+function enterBank(b) {
+  if (b === bank) return;
+  bankPos[bank] = cur;
+  bank = b;
+  cur = bankPos[b];
+  ['A', 'B'].forEach(x => {
+    $('bank' + x).classList.toggle('on', x === b);
+    $('bank' + x).setAttribute('aria-pressed', x === b);
+  });
+}
+// Przycisk banku: wczytuje preset z tego banku. Pusty bank B nic nie wczytuje, gra dalej to, co było.
+function setBank(b) {
+  if (b === bank) return;
+  enterBank(b);
+  rebuildList();
+  if (presets.length) applyPreset(presets[cur]);
+  else { dirty = false; render(); }
+  saveSettingsSoon();
+}
+$('bankA').addEventListener('click', () => { setBank('A'); peekList(); });
+$('bankB').addEventListener('click', () => { setBank('B'); peekList(); });
+
+function applyPreset(p) {
+  loading = true;
+  const P = { ...DEFAULTS, ...p.params };
+  PARAM_IDS.forEach(id => { const el = $(id); el.value = P[id]; el.dispatchEvent(new Event('input')); });
+  const w = document.querySelector(`input[name=wave][value="${P.wave}"]`) || waveInputs[1];
+  w.checked = true; applyParams();
+  loading = false;
+  dirty = false;
+  render();
+}
+
+function selectPreset(i) {
+  if (!presets.length) return;
+  cur = (i % presets.length + presets.length) % presets.length;   // w kółko: po ostatnim pierwszy
+  applyPreset(presets[cur]);
+  saveSettingsSoon();
+}
+
+// Każda zmiana brzmienia ręką = preset zmieniony (gwiazdka na ekranie). Głośność się nie liczy.
+const markDirty = () => { if (!loading && !dirty) { dirty = true; render(); } };
+PARAM_IDS.forEach(id => $(id).addEventListener('input', markDirty));
+waveInputs.forEach(r => r.addEventListener('change', markDirty));
+$('volume').addEventListener('input', () => saveSettingsSoon());
+
+let msgTimer = null;
+function lcdMessage(text) {                    // krótki komunikat w górnym wierszu ekranu
+  $('pMsg').textContent = text;
+  $('lcdTop').classList.add('msg');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => $('lcdTop').classList.remove('msg'), 2200);
+}
+
+function render() {
+  const p = presets[cur], disp = $('display');
+  const pad = n => String(n).padStart(2, '0');
+  $('pBank').textContent = bank === 'A' ? 'Factory' : 'User';
+  if (p) {
+    $('pNum').textContent = pad(cur + 1) + '/' + pad(presets.length);
+    $('pCat').textContent = p.category;
+    $('pName').textContent = p.name;
+    $('pDirty').hidden = !dirty;
+    disp.setAttribute('aria-label', `Preset ${p.name}${dirty ? ' (modified)' : ''}, ${p.category}, ${cur + 1} of ${presets.length}. Browse presets`);
+  } else {
+    // Pusty bank B: brzmienie zostaje, ekran mówi, co zrobić
+    const empty = !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank B';
+    $('pNum').textContent = '00/00';
+    $('pCat').textContent = user ? 'Save as…' : '';
+    $('pName').textContent = empty;
+    $('pDirty').hidden = true;
+    disp.setAttribute('aria-label', `Bank B: ${empty}. Browse presets`);
+  }
+  // Przyciski: Save nadpisuje tylko własny preset; na fabrycznym (lub w pustym banku) działa jak „Save as”
+  const own = !!(p && !p.factory && user);
+  $('btnSave').disabled = !cloudReady;
+  $('btnSaveAs').disabled = !cloudReady;
+  $('btnRename').disabled = !own;
+  $('btnDelete').disabled = !own;
+  $('btnSave').title = own ? 'Overwrite this preset' : 'Save as a new preset';
+  if (browse !== 'off') renderList();
+}
+
+/* Przełączanie presetów: ◀ ▶, strzałki klawiatury, kółko myszy nad ekranem, lista.
+   (Do 22.11.2026 był tu enkoder; usunięty, bo dublował strzałki, a myszą obsługiwał się gorzej.) */
+function stepPreset(d) { if (presets.length) selectPreset(cur + d); peekList(); }   // pusty bank B: brzmienie zostaje, lista pokazuje komunikat
+
+// Shift + ← →: skok do pierwszego presetu następnej / poprzedniej kategorii (kolejność jak CATEGORIES)
+function jumpCategory(d) {
+  if (!presets.length) return;
+  const order = c => { const i = CATEGORIES.indexOf(c); return i < 0 ? CATEGORIES.length : i; };
+  const cats = [...new Set(presets.map(p => p.category))].sort((a, b) => order(a) - order(b));
+  const first = c => presets.findIndex(p => p.category === c);
+  const here = presets[cur].category, ci = cats.indexOf(here);
+  // w tył: najpierw na początek bieżącej kategorii, dopiero potem do poprzedniej
+  const target = d < 0 && cur !== first(here) ? here : cats[(ci + d + cats.length) % cats.length];
+  selectPreset(first(target));
+  peekList();
+}
+
+// Kółko myszy nad ekranem: ząbek kółka = jeden preset; gładzik (małe kroki) zbiera ruch do progu
+(function displayWheel() {
+  let acc = 0;
+  $('display').addEventListener('wheel', e => {
+    e.preventDefault();
+    if (Math.abs(e.deltaY) >= 50) { acc = 0; stepPreset(Math.sign(e.deltaY)); return; }
+    acc += e.deltaY;
+    if (Math.abs(acc) >= 40) { stepPreset(Math.sign(acc)); acc = 0; }
+  }, { passive: false });
+})();
+
+/* Lista presetów NA EKRANIE (jak w sprzętowych syntezatorach): zamiast nazwy i oscyloskopu 5 presetów, bieżący w środku.
+   Dwa tryby (zmienna browse):
+   - 'peek': ◀ ▶, ← →, Shift + ← →, kółko nad ekranem i A / B pokazują listę na chwilę; wraca do widoku głównego
+     po PEEK_MS bez ruchu (gdy kursor jest nad ekranem, czeka, aż zjedzie) albo od razu po kliknięciu czegoś innego.
+   - 'hold': klik w ekran (Enter / spacja) przytrzymuje listę; tylko wtedy ↑ ↓ przewijają presety (w 'peek' to dalej oktawa,
+     żeby szybkie ↑ zaraz po zmianie presetu nie zmieniało presetu).
+   Klik w inny wiersz = wczytaj; klik w bieżący wiersz, Esc albo klik poza ekranem (oprócz A / B i ◀ ▶) = widok główny. */
+const LIST_ROWS = 5, PEEK_MS = 1500;
+let browse = 'off', peekTimer = null, overDisplay = false;
+function renderList() {
+  const box = $('lcdList'), n = presets.length;
+  box.textContent = '';
+  if (!n) {
+    const r = document.createElement('div'); r.className = 'lcd-row empty';
+    r.innerHTML = '<span class="t"></span>'; r.firstChild.textContent = $('pName').textContent;
+    box.appendChild(r); return;
+  }
+  const start = n <= LIST_ROWS ? 0 : Math.max(0, Math.min(cur - 2, n - LIST_ROWS));
+  const pad = k => String(k).padStart(2, '0');
+  for (let i = start; i < Math.min(n, start + LIST_ROWS); i++) {
+    const p = presets[i], r = document.createElement('div');
+    r.className = 'lcd-row' + (i === cur ? ' cur' : '');
+    r.setAttribute('role', 'option'); r.setAttribute('aria-selected', i === cur);
+    r.innerHTML = '<span class="n"></span><span class="t"></span><span class="c"></span>';
+    r.children[0].textContent = pad(i + 1);
+    r.children[1].textContent = p.name + (i === cur && dirty ? ' *' : '');
+    r.children[2].textContent = p.category;
+    r.addEventListener('click', e => { e.stopPropagation(); if (i === cur) setBrowse('off'); else { selectPreset(i); peekList(); } });
+    box.appendChild(r);
+  }
+  if (n > LIST_ROWS) {                                   // pasek przewijania
+    const sb = document.createElement('div'); sb.className = 'lcd-scroll';
+    const th = document.createElement('i');
+    th.style.height = (LIST_ROWS / n * 70) + 'px'; th.style.top = (start / n * 70) + 'px';
+    sb.appendChild(th); box.appendChild(sb);
+  }
+}
+function setBrowse(mode) {
+  browse = mode;
+  clearTimeout(peekTimer);
+  const on = mode !== 'off';
+  $('display').classList.toggle('browse', on);
+  $('display').setAttribute('aria-expanded', mode === 'hold');
+  if (on) renderList();
+}
+// Pokaż listę na chwilę (po zmianie presetu albo banku); przytrzymanej klikiem nie rusza
+function peekList() {
+  if (browse === 'hold') return;
+  if (browse !== 'peek') setBrowse('peek');
+  armPeek();
+}
+function armPeek() {
+  clearTimeout(peekTimer);
+  if (browse === 'peek' && !overDisplay) peekTimer = setTimeout(() => setBrowse('off'), PEEK_MS);
+}
+$('display').addEventListener('pointerenter', () => { overDisplay = true; clearTimeout(peekTimer); });
+$('display').addEventListener('pointerleave', () => { overDisplay = false; armPeek(); });
+$('display').addEventListener('click', () => setBrowse(browse === 'hold' ? 'off' : 'hold'));
+$('display').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBrowse(browse === 'hold' ? 'off' : 'hold'); }
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && browse !== 'off' && !typing(e)) setBrowse('off');
+});
+addEventListener('pointerdown', e => {
+  if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray')) setBrowse('off');
+});
+
+/* Strzałki ◀ ▶ pod ekranem: klik = jeden preset, przytrzymanie = przewijanie */
+function holdRepeat(btn, d) {
+  let t1 = null, t2 = null;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); btn.classList.remove('press'); };
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    btn.classList.add('press');
+    stepPreset(d);
+    t1 = setTimeout(() => { t2 = setInterval(() => stepPreset(d), 110); }, 450);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, stop));
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stepPreset(d); } });
+}
+holdRepeat($('prevPreset'), -1);
+holdRepeat($('nextPreset'), 1);
+
+/* ============================================================
+   7. Konto i baza (Supabase przez cloud.js): logowanie, moje presety, ustawienia
+   Bez logowania działają presety fabryczne. Konto działa tylko ze strony z serwera (nie file://).
+   ============================================================ */
+const Cloud = window.Cloud || { available: false, reason: 'Cloud module failed to load.' };
+const cloudReady = Cloud.available;
+let user = null;
+
+function renderAccount() {
+  const s = $('acctStatus'), b = $('btnAuth');
+  if (!cloudReady) { s.textContent = Cloud.reason; b.hidden = true; }
+  else if (user) { s.textContent = user.email; b.textContent = 'Sign out'; b.className = 'btn'; b.hidden = false; }
+  else { s.textContent = 'Guest: factory presets'; b.textContent = 'Sign in'; b.className = 'btn primary'; b.hidden = false; }
+  render();
+}
+
+/* Ustawienia użytkownika (ostatni preset, oktawa, głośność): zapis do bazy z opóźnieniem */
+let settingsTimer = null;
+function saveSettingsSoon() {
+  if (!user) return;
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(() => {
+    const p = presets[cur];
+    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume') })
+      .catch(e => console.warn('Settings not saved:', e.message));
+  }, 800);
+}
+
+async function setUser(u) {
+  if ((u && u.id) === (user && user.id)) { user = u; return; }   // np. odświeżenie tokenu: bez zmian
+  const keep = presets[cur] && keyOf(presets[cur]);
+  user = u;
+  mine = [];
+  if (u) {
+    try { mine = (await Cloud.myPresets(u.id)).map(p => ({ ...p, factory: false })); }
+    catch (e) { console.error(e); lcdMessage('Could not load presets'); }
+  }
+  rebuildList(keep);        // po wylogowaniu w banku B: bank pusty, brzmienie zostaje
+
+  if (u) {
+    let st = null;
+    try { st = await Cloud.getSettings(u.id); } catch (e) { console.warn('Settings not loaded:', e.message); }
+    if (st) {
+      if (st.octave) setOctave(st.octave);
+      if (st.volume != null) { $('volume').value = st.volume; $('volume').dispatchEvent(new Event('input')); }
+      // Ostatni preset (i jego bank); niezapisanych zmian nie nadpisujemy
+      const b = st.lastPreset && st.lastPreset.startsWith('u:') ? 'B' : 'A';
+      const i = (b === 'A' ? factory : mine).findIndex(p => keyOf(p) === st.lastPreset);
+      if (i >= 0 && !dirty) { enterBank(b); rebuildList(); cur = i; applyPreset(presets[i]); }
+    }
+  }
+  renderAccount();
+}
+
+async function initCloud() {
+  renderAccount();
+  if (!cloudReady) return;
+  // Presety fabryczne z bazy (jeśli są) zastępują kopię z kodu: można je poprawiać bez zmiany kodu
+  try {
+    const f = await Cloud.factoryPresets();
+    if (f.length) {
+      const keep = presets[cur] && keyOf(presets[cur]);
+      factory = f.map(p => ({ ...p, factory: true }));
+      if (bank === 'A') {
+        rebuildList(keep);
+        if (!dirty && presets[cur]) applyPreset(presets[cur]);
+      }
+    }
+  } catch (e) { console.warn('Factory presets from code (database unavailable):', e.message); }
+  // Supabase odradza wywołania bazy wewnątrz tego callbacku, więc odkładamy je na później (setTimeout)
+  Cloud.onAuth(session => setTimeout(() => setUser(session ? session.user : null), 0));
+}
+
+/* --- Okna dialogowe --- */
+document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => releaseAll()));
+
+// Logowanie / rejestracja
+let authMode = 'in';
+function setAuthMode(m) {
+  authMode = m;
+  document.querySelectorAll('#authDlg .seg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m);
+  });
+  $('authTitle').textContent = m === 'in' ? 'Sign in' : 'Create account';
+  $('authSubmit').textContent = m === 'in' ? 'Sign in' : 'Create account';
+  $('authPass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
+  $('authErr').textContent = ''; $('authErr').className = 'err';
+}
+document.querySelectorAll('#authDlg .seg button').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
+function openAuth(lead) {
+  releaseAll();
+  setAuthMode('in');
+  $('authLead').textContent = lead || 'Save your own presets and settings to your account.';
+  $('authDlg').showModal();
+}
+$('btnAuth').addEventListener('click', async () => {
+  if (!user) return openAuth();
+  try { await Cloud.signOut(); lcdMessage('Signed out'); } catch (e) { lcdMessage('Sign out failed'); }
+});
+$('authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('authEmail').value.trim(), pass = $('authPass').value, err = $('authErr');
+  err.className = 'err';
+  if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Enter a valid email address.'; return; }
+  if (pass.length < 6) { err.textContent = 'Password must have at least 6 characters.'; return; }
+  $('authSubmit').disabled = true; err.textContent = '';
+  try {
+    if (authMode === 'in') {
+      await Cloud.signIn(email, pass);
+      $('authDlg').close(); $('authPass').value = ''; lcdMessage('Signed in');
+    } else {
+      const r = await Cloud.signUp(email, pass);
+      if (r.session) { $('authDlg').close(); $('authPass').value = ''; lcdMessage('Account created'); }
+      else {   // projekt wymaga potwierdzenia adresu: konto czeka na kliknięcie linku z maila
+        setAuthMode('in');
+        err.className = 'err ok';
+        err.textContent = 'Check your inbox and confirm your email, then sign in.';
+      }
+    }
+  } catch (ex) {
+    err.textContent = ex.message || 'Something went wrong. Try again.';
+  } finally { $('authSubmit').disabled = false; }
+});
+
+// Zapis presetu: nowy (Save as, Save na fabrycznym) albo zmiana nazwy
+let saveMode = 'new';
+CATEGORIES.forEach(c => $('saveCat').add(new Option(c, c)));
+function openSave(mode) {
+  if (!user) return openAuth('Sign in to save your own presets.');
+  releaseAll();
+  const p = presets[cur];
+  saveMode = mode;
+  $('saveTitle').textContent = mode === 'rename' ? 'Rename preset' : 'Save as new preset';
+  $('saveLead').textContent = mode === 'rename' ? 'Change the name or category.' : 'The current sound is saved to your account.';
+  $('saveSubmit').textContent = mode === 'rename' ? 'Rename' : 'Save';
+  $('saveName').value = !p ? '' : mode === 'rename' || !p.factory ? p.name : p.name + ' (my)';
+  $('saveCat').value = p && CATEGORIES.includes(p.category) ? p.category : 'Init';
+  $('saveErr').textContent = '';
+  $('saveDlg').showModal();
+  $('saveName').select();
+}
+const dbError = ex => ex && ex.code === '23505' ? 'You already have a preset with this name.' : (ex && ex.message) || 'Could not save. Try again.';
+
+$('btnSave').addEventListener('click', async () => {
+  const p = presets[cur];
+  if (!user) return openAuth('Sign in to save your own presets.');
+  if (!p || p.factory) return openSave('new');
+  try {
+    const params = currentParams();
+    await Cloud.updatePreset(p.id, { params, format: PRESET_FORMAT });
+    p.params = params; dirty = false; render(); lcdMessage('Saved');
+  } catch (ex) { console.error(ex); lcdMessage('Save failed'); }
+});
+$('btnSaveAs').addEventListener('click', () => openSave('new'));
+$('btnRename').addEventListener('click', () => openSave('rename'));
+$('saveForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('saveName').value.trim(), category = $('saveCat').value;
+  if (!name) { $('saveErr').textContent = 'Enter a name.'; return; }
+  $('saveSubmit').disabled = true;
+  try {
+    if (saveMode === 'rename') {
+      const p = presets[cur];
+      await Cloud.updatePreset(p.id, { name, category });
+      p.name = name; p.category = category;
+      rebuildList(keyOf(p));
+    } else {
+      const row = await Cloud.createPreset({ name, category, params: currentParams(), format: PRESET_FORMAT });
+      const p = { ...row, factory: false };
+      mine.push(p);
+      enterBank('B');                              // nowy preset czeka w banku B
+      rebuildList(keyOf(p));
+      dirty = false;
+    }
+    $('saveDlg').close();
+    render(); saveSettingsSoon();
+    lcdMessage(saveMode === 'rename' ? 'Renamed' : 'Saved');
+  } catch (ex) { $('saveErr').textContent = dbError(ex); }
+  finally { $('saveSubmit').disabled = false; }
+});
+
+// Usuwanie (z potwierdzeniem, bo nieodwracalne)
+$('btnDelete').addEventListener('click', () => {
+  const p = presets[cur];
+  if (!p || p.factory) return;
+  releaseAll();
+  $('delLead').textContent = `“${p.name}” will be deleted from your account. This can't be undone.`;
+  $('delErr').textContent = '';
+  $('delDlg').showModal();
+});
+$('delForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p = presets[cur], was = cur;
+  $('delSubmit').disabled = true;
+  try {
+    await Cloud.deletePreset(p.id);
+    mine = mine.filter(x => x.id !== p.id);
+    rebuildList();
+    $('delDlg').close();
+    if (presets.length) selectPreset(Math.max(0, was - 1));   // po usunięciu: preset tuż przed usuniętym
+    else { dirty = false; render(); saveSettingsSoon(); }    // bank B pusty: brzmienie zostaje
+    lcdMessage('Deleted');
+  } catch (ex) { $('delErr').textContent = ex.message || 'Could not delete. Try again.'; }
+  finally { $('delSubmit').disabled = false; }
+});
+
+/* Start: lista z kodu (działa od razu i bez internetu), potem baza i sesja */
+rebuildList();
+if (presets.length) applyPreset(presets[0]); else render();
+initCloud();
 </script>
 </body>
 </html>
