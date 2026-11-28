@@ -1,6 +1,6 @@
 /* Generuje supabase/migrations/002_factory_presets.sql z presets-factory.js,
    żeby presety fabryczne w kodzie i w bazie pochodziły z jednego źródła.
-   Użycie (z folderu mini-synth-v2):  node tools/seed-factory.mjs
+   Użycie (z folderu repozytorium):  node tools/seed-factory.mjs
    Po zmianie presets-factory.js uruchom ponownie i wklej nowy plik w SQL Editor. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';

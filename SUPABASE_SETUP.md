@@ -1,38 +1,38 @@
-# Podłączenie Supabase (konta, moje presety, ustawienia)
+# Connecting Supabase (accounts, user presets, settings)
 
-Bez tego syntezator działa normalnie, tylko z 30 presetami fabrycznymi z kodu.
+Without this the synth works normally, just with the 30 factory presets built into the code.
 
-## 1. Projekt
-1. https://supabase.com/dashboard → **New project** (np. `mini-synth`, darmowy plan).
-2. **Project Settings → API**: skopiuj **Project URL** i **publishable key** (`sb_publishable_…`).
-   Nigdy nie wklejaj klucza `secret` / `service_role` do strony.
-3. Wpisz oba do [config.js](config.js).
+## 1. Project
+1. https://supabase.com/dashboard → **New project** (e.g. `mini-synth`, free plan).
+2. **Project Settings → API**: copy the **Project URL** and the **publishable key** (`sb_publishable_…`).
+   Never put the `secret` / `service_role` key in the page.
+3. Paste both into [config.js](config.js).
 
-## 2. Baza
-W **SQL Editor → New query** uruchom po kolei (wklej całość pliku → **Run**):
-1. [supabase/migrations/001_init.sql](supabase/migrations/001_init.sql): tabele `presets` i `user_settings`, polityki RLS, uprawnienia (GRANT).
-2. [supabase/migrations/002_factory_presets.sql](supabase/migrations/002_factory_presets.sql): 30 presetów fabrycznych.
+## 2. Database
+In **SQL Editor → New query**, run these in order (paste the whole file → **Run**):
+1. [supabase/migrations/001_init.sql](supabase/migrations/001_init.sql): `presets` and `user_settings` tables, RLS policies, privileges (GRANT).
+2. [supabase/migrations/002_factory_presets.sql](supabase/migrations/002_factory_presets.sql): 30 factory presets.
 
-Oba skrypty można uruchomić ponownie bez dublowania danych.
-Po zmianie `presets-factory.js` wygeneruj nowy `002`: `node tools/seed-factory.mjs` i uruchom go znowu.
+Both scripts can be run again without duplicating data.
+After changing `presets-factory.js`, regenerate `002` with `node tools/seed-factory.mjs` and run it again.
 
-## 3. Logowanie
+## 3. Sign-in
 **Authentication → URL Configuration**:
-- **Site URL**: `http://localhost:8001/mini-synth-v2/`
-- **Redirect URLs**: dodaj `http://localhost:8001/**` i `http://localhost:8002/**`
+- **Site URL**: the address of the site on Vercel (e.g. `https://mini-synth.vercel.app/`); locally `http://localhost:8001/mini-synth/` is enough
+- **Redirect URLs**: add `http://localhost:8001/**`, `http://localhost:8002/**` and the Vercel address with `/**` at the end
 
-Wtedy link z maila potwierdzającego wraca do syntezatora. Do testów można też wyłączyć potwierdzanie
-(**Authentication → Sign In / Providers → Email → Confirm email**), wtedy konto działa od razu.
+This way the link in the confirmation email leads back to the synth. For testing you can also turn confirmation off
+(**Authentication → Sign In / Providers → Email → Confirm email**); the account then works right away.
 
-## Jak to działa
-- Bez logowania: presety fabryczne (z bazy, a gdy jej brak, z `presets-factory.js`).
-- Po zalogowaniu: **Save** nadpisuje własny preset (na fabrycznym działa jak „Save as”), **Save as…**, **Rename**, **Delete**.
-  Własne presety są na enkoderze po fabrycznych (bank `USER`).
-- Ustawienia użytkownika (ostatni preset, oktawa, głośność) zapisują się same, pole `settings` (jsonb).
-- Konto działa tylko ze strony z serwera (localhost), nie z pliku otwartego z dysku.
-- Bezpieczeństwo: RLS. Fabryczne widzą wszyscy, własne tylko właściciel, fabrycznych nie da się zmienić z aplikacji.
+## How it works
+- Signed out: factory presets (from the database, or from `presets-factory.js` if it's unavailable).
+- Signed in: **Save** overwrites your own preset (on a factory one it acts like "Save as"), **Save as…**, **Rename**, **Delete**.
+  Your own presets live in bank B (`USER`).
+- User settings (last preset, octave, volume) are saved automatically in the `settings` field (jsonb).
+- Accounts work only when the page is served (localhost or Vercel), not from a file opened from disk.
+- Security: RLS. Everyone can read factory presets, only the owner can see their own, and factory presets can't be changed from the app.
 
-## Rozbudowa
-Nowy plik migracji (`003_…sql`) + nowe funkcje w [cloud.js](cloud.js). Pomysły: ulubione (`favorites`),
-udostępnianie (`is_public` + polityka), nagrane frazy (`recordings`). Nowe parametry silnika nie wymagają
-zmiany tabeli: `params` to jsonb, brakujące pola starych presetów dostają wartości domyślne.
+## Extending
+A new migration file (`003_…sql`) + new functions in [cloud.js](cloud.js). Ideas: favorites (`favorites`),
+sharing (`is_public` + a policy), recorded phrases (`recordings`). New engine parameters don't require
+a table change: `params` is jsonb, and missing fields in old presets get default values.
