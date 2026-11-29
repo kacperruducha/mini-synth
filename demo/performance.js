@@ -79,24 +79,33 @@
   /* ---------- Sound change script (global bar → actions) ----------
      Everything is declarative so the instrument state can be computed at any moment:
      the same script drives the audio render and every video frame. */
-  const acts = [];    // { t (quarter notes), kind: 'ramp'|'wave'|'oct', ... }
+  const acts = [];    // { t (quarter notes), kind: 'ramp'|'wave'|'oct'|'preset', ... }
   const R = (id, to, bars) => ({ kind: 'ramp', id, to, bars });
   const W = w => ({ kind: 'wave', w });
+  const PR = slug => ({ kind: 'preset', slug });     // load a factory preset (sound + display), like pressing ▶
   const cue = (bar, ...list) => list.forEach(a => acts.push({ t: bar * 3, ...a }));
 
-  // Starting sound: soft triangle, filter half-closed, quiet, octave 3
-  const START = { cutoff: 700, reso: 2, attack: 0.02, decay: 0.3, sustain: 0.7, release: 0.5, detune: 5, sub: 0.25,
-                  lfoRate: 4, lfoDepth: 0, delayTime: 0.43, feedback: 0.3, mix: 0.18, volume: 0 };
-  const START_WAVE = 'triangle', START_OCT = 3;
+  // Factory presets (presets-factory.js, the same list as in the database)
+  const FACT = window.FACTORY_PRESETS || [];
+  const presetBySlug = slug => FACT.find(p => p.slug === slug);
+  const PRESET_IDS = ['detune', 'sub', 'osc2', 'noise', 'attack', 'decay', 'sustain', 'release', 'cutoff', 'reso',
+                      'fenv', 'fdecay', 'lfoRate', 'lfoDepth', 'glide', 'mono', 'delayTime', 'feedback', 'mix'];
+
+  // Starting sound: the "Soft Keys" preset, filter half-closed, quiet, octave 3
+  const FIRST = 'soft-keys';
+  const START = { ...Object.fromEntries(PRESET_IDS.map(id => [id, presetBySlug(FIRST).params[id]])), cutoff: 700, volume: 0 };
+  const START_WAVE = presetBySlug(FIRST).params.wave, START_OCT = 3;
 
   cue(0,  R('volume', 0.65, 4), R('cutoff', 1600, 4));                                  // entrance: volume and filter
   cue(6,  R('cutoff', 3200, 6));                                                        // verse: the filter opens
   cue(12, R('detune', 14, 3));                                                          // fatter sound (detune)
-  cue(20, W('sawtooth'), R('cutoff', 1100, 1), R('reso', 9, 4));                        // minor section: saw, resonance
+  cue(20, PR('brassy'));                                                                // minor section: the "Brassy" preset
+  cue(21, R('reso', 9, 3));
   cue(24, R('cutoff', 4000, 4));                                                        // filter sweep
   cue(28, R('lfoRate', 5, 1), R('lfoDepth', 1100, 2), R('feedback', 0.5, 2));           // LFO "wah"
   cue(34, R('lfoDepth', 0, 2), R('reso', 4, 2));
-  cue(36, W('square'), R('cutoff', 5500, 2), R('sub', 0.5, 2), R('mix', 0.3, 2));       // chorus: square
+  cue(36, PR('strings'));                                                               // chorus: the "Strings" preset
+  cue(37, R('mix', 0.3, 2));
   cue(44, R('attack', 0.18, 2), R('release', 1.4, 2), R('volume', 0.75, 2));            // soft "pad"
   cue(52, W('sawtooth'), R('attack', 0.02, 1), R('release', 0.6, 1), R('reso', 12, 2), R('cutoff', 900, 6));   // closing the filter
   cue(58, R('cutoff', 6000, 4));                                                        // and opening
@@ -104,9 +113,9 @@
   cue(63, R('lfoDepth', 0, 1));
   acts.push({ t: INTRO * 3 - 0.4, kind: 'oct', o: 4 });                                 // after the intro: octave 4
   acts.push({ t: REPRISE - 1.5, kind: 'oct', o: 5 });                                   // before the repeat: octave 5
-  cue(68, W('triangle'), R('reso', 3, 2), R('cutoff', 8000, 2), R('sustain', 0.5, 2),
-          R('sub', 0.15, 2), R('mix', 0.45, 2), R('feedback', 0.55, 2), R('delayTime', 0.65, 2));   // dreamy echo
-  cue(76, W('sine'), R('release', 2, 2));
+  cue(68, PR('harp-echo'));                                                             // repeat: the "Harp Echo" preset
+  cue(69, R('mix', 0.45, 2), R('feedback', 0.55, 2), R('delayTime', 0.65, 2));            // dreamy echo
+  cue(76, R('release', 2, 2));
   cue(80, R('volume', 0.4, 4));
   cue(END_BAR + 1, R('volume', 0, 2.6));                                                // fade-out with a delay tail
   acts.sort((a, b) => a.t - b.t);
@@ -124,13 +133,23 @@
     for (const s of segs[id]) if (t >= s.t0) v = s.from + (s.to - s.from) * ease(Math.min(1, (t - s.t0) / s.dur));
     return v;
   };
-  const moving = (id, t) => segs[id].some(s => t >= s.t0 && t < s.t0 + s.dur);
-  acts.filter(a => a.kind === 'ramp').forEach(a => {
+  const moving = (id, t) => segs[id].some(s => !s.jump && t >= s.t0 && t < s.t0 + s.dur);
+  acts.filter(a => a.kind === 'ramp' || a.kind === 'preset').forEach(a => {
     const t0 = sec(a.t);
+    if (a.kind === 'preset') {   // a preset jumps every sound parameter to its value at once
+      const P = presetBySlug(a.slug).params;
+      PRESET_IDS.forEach(id => segs[id].push({ t0, dur: 0.02, from: valueAt(id, t0), to: P[id], jump: true }));
+      a.w = P.wave;
+      return;
+    }
     segs[a.id].push({ t0, dur: Math.max(0.05, a.bars * BAR), from: valueAt(a.id, t0), to: a.to });
   });
   const lastAct = (kind, t, def) => { let v = def; for (const a of acts) if (a.kind === kind && sec(a.t) <= t) v = a.w ?? a.o; return v; };
-  const waveAt = t => lastAct('wave', t, START_WAVE);
+  const waveAt = t => { let v = START_WAVE; for (const a of acts) if ((a.kind === 'wave' || a.kind === 'preset') && sec(a.t) <= t) v = a.w; return v; };
+  // Preset on the display at time t, and whether it has been tweaked since (asterisk)
+  const presetActs = acts.filter(a => a.kind === 'preset').map(a => ({ t: sec(a.t), slug: a.slug }));
+  const presetAt = t => { let p = { t: -1, slug: FIRST }; for (const a of presetActs) if (a.t <= t) p = a; return p; };
+  const tweakedAt = t => { const p = presetAt(t); return Object.values(segs).some(list => list.some(s => !s.jump && s.t0 > p.t && s.t0 <= t)); };
   const octAt = t => lastAct('oct', t, START_OCT);
   const waveChanges = acts.filter(a => a.kind === 'wave').map(a => sec(a.t));
 
@@ -212,13 +231,22 @@
     }
     const o = octAt(t);
     if (octave !== o) { octave = o; renderOctave(); }
+    // Display: current preset (bank A) and its list for 1.6 s after each switch, like after pressing ▶
+    const pa = presetAt(t), i = presets.findIndex(p => p.slug === pa.slug);
+    if (i >= 0 && cur !== i) { cur = i; render(); }
+    loading = true;     // slider updates below must not mark the preset as modified by themselves
+    const want = pa.t >= 0 && t >= pa.t && t < pa.t + 1.6 ? 'peek' : 'off';
+    if (browse !== want) setBrowse(want);
     for (const id in START) {
       const el = document.getElementById(id), v = valueAt(id, t);
       if (+el.value !== v) { el.value = v; el.dispatchEvent(new Event('input')); }
-      document.querySelector(`[data-for="${id}"]`).classList.toggle('grab', moving(id, t));
+      document.querySelector(`[data-for="${id}"]`)?.classList.toggle('grab', moving(id, t));   // ?. : not every input has a visible slider
     }
     const w = document.querySelector(`input[name=wave][value=${waveAt(t)}]`);
     if (!w.checked) { w.checked = true; w.dispatchEvent(new Event('change')); }
+    loading = false;
+    const tw = tweakedAt(t);
+    if (dirty !== tw) { dirty = tw; render(); }
     // Version 2: waveform is buttons (no slider), CSS handles the highlight; the version 1 slider only if present
     const ws = document.getElementById('waveSlider');
     if (ws) ws.classList.toggle('grab', waveChanges.some(x => t >= x && t < x + 0.45));
