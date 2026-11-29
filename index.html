@@ -14,7 +14,7 @@
   }
   :root {
     --body: #f36f33;        /* body */
-    --page: #f7d9cc;        /* Figma frame background */
+    --page: #e6e0d6;        /* page background (warm grey paper; was the Figma frame's pastel #f7d9cc) */
     --ink: #000;
     --led: #00ff94;         /* green highlight (LED, slider fill, active waveform) */
     --well: #181818;        /* recesses: slider tracks, display */
@@ -26,12 +26,16 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    background: var(--page);
+    background: radial-gradient(ellipse 75% 60% at 50% 40%, #f3efe8 0%, #e6e0d6 65%, #d9d2c6 100%) fixed var(--page);
     font: 700 12px/1 Inter, "Helvetica Neue", Arial, sans-serif;
     color: var(--ink);
     display: flex; flex-direction: column; align-items: center;
     padding: 24px 16px; overflow-x: hidden;
   }
+
+  /* Page background: warm grey "paper" with soft light behind the synth (chosen 29.11.2026 from 6 CSS variants;
+     a photo background, e.g. a wooden table, made the graphic synth look fake) */
+  .device { box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 22px 44px -10px rgba(60,40,20,.35); }   /* the synth lies on a surface */
 
   /* Scaling: the outer box has the scaled size, the inner one has the Figma size */
   .stage { position: relative; flex: none; }
