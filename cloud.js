@@ -10,6 +10,12 @@
   const cfg = window.MINI_SYNTH_CONFIG || {};
   let client = null, reason = '';
 
+  // Links from Supabase emails come back with details in the URL hash (implicit flow).
+  // Read them before the library consumes the hash: type=recovery = a "set a new password" link.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const recovery = hash.get('type') === 'recovery';
+  const linkError = (hash.get('error_description') || '').replace(/\+/g, ' ');
+
   if (location.protocol === 'file:') reason = 'Accounts need a local server (not file://)';
   else if (!cfg.supabaseUrl || !cfg.supabaseKey) reason = 'Accounts not configured (config.js)';
   else if (!window.supabase) reason = 'Accounts unavailable (library not loaded)';
@@ -23,6 +29,8 @@
   window.Cloud = {
     available: !!client,
     reason,
+    recovery,     // the page was opened from a password reset email (cleared by the UI once handled)
+    linkError,    // an email link that failed (e.g. expired), as described by Supabase
 
     /* --- Account --- */
     // Calls cb(session) right away (initial state) and on every sign-in / sign-out
@@ -34,6 +42,12 @@
       return must(await client.auth.signUp({ email, password, options: { emailRedirectTo } }));
     },
     async signOut() { must(await client.auth.signOut()); },
+    // Sends an email with a link back to this page; opening it signs the user in for a password change
+    async sendPasswordReset(email) {
+      const redirectTo = location.origin + location.pathname;
+      must(await client.auth.resetPasswordForEmail(email, { redirectTo }));
+    },
+    async updatePassword(password) { return must(await client.auth.updateUser({ password })); },
 
     /* --- Presets --- */
     async factoryPresets() {

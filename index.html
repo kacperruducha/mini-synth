@@ -324,6 +324,12 @@
   .dlg .err { min-height: 18px; margin: 10px 0 0; color: #dc2626; font-size: 13px; }
   .dlg .err.ok { color: #15803d; }
   .dlg .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .dlg [hidden] { display: none !important; }   /* label / .seg set display, which would beat the hidden attribute */
+  .dlg input[readonly] { background: #f4f4f5; color: #555; }
+  .dlg .aux { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .linkbtn { padding: 0; border: 0; background: none; color: #555; font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .linkbtn:hover { color: #111; }
+  .linkbtn:focus-visible { outline: 2px solid #111; outline-offset: 2px; border-radius: 2px; }
 </style>
 </head>
 <body>
@@ -490,16 +496,36 @@
   <form id="authForm" novalidate>
     <h3 id="authTitle">Sign in</h3>
     <p class="muted" id="authLead">Save your own presets and settings to your account.</p>
-    <div class="seg" role="tablist">
+    <div class="seg" id="authSeg" role="tablist">
       <button type="button" data-mode="in" class="on" role="tab">Sign in</button>
       <button type="button" data-mode="up" role="tab">Create account</button>
     </div>
-    <label>Email <input type="email" id="authEmail" autocomplete="email" required></label>
-    <label>Password <input type="password" id="authPass" autocomplete="current-password" minlength="6" required></label>
+    <label>Email <input type="email" id="authEmail" name="email" autocomplete="username" required></label>
+    <label id="authPassRow">Password <input type="password" id="authPass" name="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="aux">
+      <button type="button" class="linkbtn" id="authForgot">Forgot password?</button>
+      <button type="button" class="linkbtn" id="authBack" hidden>Back to sign in</button>
+    </div>
     <p class="err" id="authErr" role="alert"></p>
     <div class="actions">
       <button type="button" class="btn ghost" data-close>Cancel</button>
       <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="pwDlg">
+  <form id="pwForm" novalidate>
+    <h3>Set a new password</h3>
+    <p class="muted">Choose a new password for your account.</p>
+    <!-- The account email (username) next to the new password lets password managers update the right entry -->
+    <label>Email <input type="email" id="pwEmail" name="email" autocomplete="username" readonly></label>
+    <label>New password <input type="password" id="pwNew" name="new-password" autocomplete="new-password" minlength="6" required></label>
+    <label>Repeat new password <input type="password" id="pwNew2" name="confirm-password" autocomplete="new-password" minlength="6" required></label>
+    <p class="err" id="pwErr" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="pwSubmit">Save password</button>
     </div>
   </form>
 </dialog>
@@ -534,7 +560,8 @@
 <script src="presets-factory.js"></script>
 <script src="vendor/supabase/supabase.js"></script>
 <script src="config.js"></script>
-<script src="cloud.js"></script>
+<!-- ?v= = file version: bump it when cloud.js changes, so browsers don't keep an old copy next to a new index.html -->
+<script src="cloud.js?v=2"></script>
 
 <script>
 /* ============================================================
@@ -1299,30 +1326,61 @@ async function initCloud() {
     }
   } catch (e) { console.warn('Factory presets from code (database unavailable):', e.message); }
   // Supabase advises against database calls inside this callback, so we defer them (setTimeout)
-  Cloud.onAuth(session => setTimeout(() => setUser(session ? session.user : null), 0));
+  Cloud.onAuth(session => setTimeout(() => {
+    setUser(session ? session.user : null);
+    // Opened from a password reset email: Supabase has signed the user in, now ask for the new password
+    if (Cloud.recovery && session) { Cloud.recovery = false; openNewPassword(session.user.email); }
+  }, 0));
+  if (Cloud.linkError) {   // e.g. an expired or already used email link
+    history.replaceState(null, '', location.pathname + location.search);
+    openAuth(Cloud.linkError + '. Request a new link below.');
+  }
 }
 
 /* --- Dialogs --- */
 document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => releaseAll()));
 
-// Sign in / sign up
-let authMode = 'in';
+// Chrome / Google Password Manager: offer to save the email + password once the server accepted them.
+// The inputs carry autocomplete="username" / "current-password" / "new-password" (autofill, strong password
+// suggestions); PasswordCredential makes the save prompt explicit, because the page never navigates after signing in.
+async function rememberPassword(email, password) {
+  if (!window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return;
+  try { await navigator.credentials.store(new PasswordCredential({ id: email, password, name: email })); }
+  catch (e) { console.warn('Password not offered for saving:', e.message); }
+}
+
+// Sign in / create account / reset password ('in' | 'up' | 'forgot')
+let authMode = 'in', authLead = '';
+const AUTH_TEXT = {
+  in:     { title: 'Sign in',        submit: 'Sign in' },
+  up:     { title: 'Create account', submit: 'Create account' },
+  forgot: { title: 'Reset password', submit: 'Send reset link' },
+};
 function setAuthMode(m) {
   authMode = m;
+  const forgot = m === 'forgot';
   document.querySelectorAll('#authDlg .seg button').forEach(b => {
     b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m);
   });
-  $('authTitle').textContent = m === 'in' ? 'Sign in' : 'Create account';
-  $('authSubmit').textContent = m === 'in' ? 'Sign in' : 'Create account';
-  $('authPass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
+  $('authSeg').hidden = forgot;
+  $('authTitle').textContent = AUTH_TEXT[m].title;
+  $('authSubmit').textContent = AUTH_TEXT[m].submit;
+  $('authLead').textContent = forgot ? 'Enter your account email. We\u2019ll send you a link to set a new password.' : authLead;
+  $('authPassRow').hidden = forgot;
+  $('authPass').disabled = forgot;     // no password field in the reset form (password managers ignore it)
+  $('authPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('authForgot').hidden = m !== 'in';
+  $('authBack').hidden = !forgot;
   $('authErr').textContent = ''; $('authErr').className = 'err';
 }
 document.querySelectorAll('#authDlg .seg button').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
+$('authForgot').addEventListener('click', () => { setAuthMode('forgot'); $('authEmail').focus(); });
+$('authBack').addEventListener('click', () => { setAuthMode('in'); $('authEmail').focus(); });
 function openAuth(lead) {
   releaseAll();
+  authLead = lead || 'Save your own presets and settings to your account.';
   setAuthMode('in');
-  $('authLead').textContent = lead || 'Save your own presets and settings to your account.';
   $('authDlg').showModal();
 }
 $('btnAuth').addEventListener('click', async () => {
@@ -1334,14 +1392,21 @@ $('authForm').addEventListener('submit', async e => {
   const email = $('authEmail').value.trim(), pass = $('authPass').value, err = $('authErr');
   err.className = 'err';
   if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Enter a valid email address.'; return; }
-  if (pass.length < 6) { err.textContent = 'Password must have at least 6 characters.'; return; }
+  if (authMode !== 'forgot' && pass.length < 6) { err.textContent = 'Password must have at least 6 characters.'; return; }
   $('authSubmit').disabled = true; err.textContent = '';
   try {
-    if (authMode === 'in') {
+    if (authMode === 'forgot') {
+      await Cloud.sendPasswordReset(email);
+      err.className = 'err ok';
+      // Same message whether or not the account exists (doesn't reveal who has an account)
+      err.textContent = 'If an account exists for this email, a reset link is on its way. Check your inbox.';
+    } else if (authMode === 'in') {
       await Cloud.signIn(email, pass);
+      await rememberPassword(email, pass);
       $('authDlg').close(); $('authPass').value = ''; lcdMessage('Signed in');
     } else {
       const r = await Cloud.signUp(email, pass);
+      await rememberPassword(email, pass);
       if (r.session) { $('authDlg').close(); $('authPass').value = ''; lcdMessage('Account created'); }
       else {   // the project requires email confirmation: the account waits for the link in the email to be clicked
         setAuthMode('in');
@@ -1352,6 +1417,33 @@ $('authForm').addEventListener('submit', async e => {
   } catch (ex) {
     err.textContent = ex.message || 'Something went wrong. Try again.';
   } finally { $('authSubmit').disabled = false; }
+});
+
+// New password (after opening the link from the reset email; the user is already signed in)
+function openNewPassword(email) {
+  releaseAll();
+  if ($('authDlg').open) $('authDlg').close();
+  $('pwEmail').value = email || '';
+  $('pwNew').value = ''; $('pwNew2').value = '';
+  $('pwErr').textContent = ''; $('pwErr').className = 'err';
+  $('pwDlg').showModal();
+  $('pwNew').focus();
+}
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('pwEmail').value, p1 = $('pwNew').value, p2 = $('pwNew2').value, err = $('pwErr');
+  err.className = 'err';
+  if (p1.length < 6) { err.textContent = 'Password must have at least 6 characters.'; return; }
+  if (p1 !== p2) { err.textContent = 'The passwords don\u2019t match.'; return; }
+  $('pwSubmit').disabled = true; err.textContent = '';
+  try {
+    await Cloud.updatePassword(p1);
+    await rememberPassword(email, p1);
+    $('pwDlg').close(); $('pwNew').value = ''; $('pwNew2').value = '';
+    lcdMessage('Password updated');
+  } catch (ex) {
+    err.textContent = ex.message || 'Something went wrong. Try again.';
+  } finally { $('pwSubmit').disabled = false; }
 });
 
 // Saving a preset: new (Save as, Save on a factory one) or rename

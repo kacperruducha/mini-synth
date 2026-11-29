@@ -28,6 +28,7 @@ This way the link in the confirmation email leads back to the synth. For testing
 - Signed out: factory presets (from the database, or from `presets-factory.js` if it's unavailable).
 - Signed in: **Save** overwrites your own preset (on a factory one it acts like "Save as"), **Save as…**, **Rename**, **Delete**.
   Your own presets live in bank B (`USER`).
+- Forgot password: **Sign in → Forgot password?** sends a reset email (template: **Authentication → Emails → Reset Password**). The link opens the synth, which asks for a new password. The Redirect URLs above must include the page's address. The built-in email sender is limited to a few emails per hour; for more, set up custom SMTP (**Authentication → Emails → SMTP Settings**).
 - User settings (last preset, octave, volume) are saved automatically in the `settings` field (jsonb).
 - Accounts work only when the page is served (localhost or Vercel), not from a file opened from disk.
 - Security: RLS. Everyone can read factory presets, only the owner can see their own, and factory presets can't be changed from the app.
