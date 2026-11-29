@@ -2,6 +2,8 @@
 
 A subtractive synthesizer in the browser (Web Audio API), written in plain HTML and JavaScript with no build step. Built during the Product Lab AI course.
 
+**Play it live: https://mini-synth-pi.vercel.app** (deployed on Vercel from the `main` branch; every push publishes a new version).
+
 ![Mini Synth, version 2](screenshots/v2/i13-peek-list.png)
 
 ## Version history
