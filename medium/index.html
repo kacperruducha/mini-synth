@@ -8,7 +8,7 @@
 <style>
   /* Medium Synth: the bigger sibling of Mini Synth. Same design language (orange powder-coated body,
      black-framed sections, green LEDs, Inter), more controls: knobs, faders, switches, lit buttons, wheels.
-     The device has a fixed size of 1380×830 and is scaled to the window in JS. */
+     The device has a fixed size of 1380×974 and is scaled to the window in JS. */
   @font-face {
     font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
     src: url(../shared/vendor/inter/InterVariable.woff2) format("woff2");
@@ -35,7 +35,7 @@
   /* ---------- Device and body ---------- */
   .stage { position: relative; flex: none; }
   .device {
-    position: absolute; left: 0; top: 0; width: 1380px; height: 830px;
+    position: absolute; left: 0; top: 0; width: 1380px; height: 974px;
     transform-origin: 0 0; border-radius: 12px 20px 10px 10px; overflow: hidden;
     background: var(--body);
     box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 22px 44px -10px rgba(60,40,20,.35);
@@ -44,7 +44,7 @@
   .abs { position: absolute; }
 
   /* Material: light, grain and edge (same layers as Mini Synth, powder coat) */
-  .finish { left: 0; top: 0; width: 1380px; height: 830px; border-radius: inherit; pointer-events: none; overflow: hidden; }
+  .finish { left: 0; top: 0; width: 1380px; height: 974px; border-radius: inherit; pointer-events: none; overflow: hidden; }
   .finish > div { position: absolute; inset: 0; border-radius: inherit; }
   .finish-light { background: linear-gradient(160deg, #fff 0%, #808080 30%, #808080 62%, #000 100%); mix-blend-mode: soft-light; opacity: .3; }
   .finish-grain { mix-blend-mode: overlay; opacity: .5;
@@ -53,7 +53,7 @@
                              inset 0 -3px 5px rgba(0,0,0,.18), inset -2px 0 3px rgba(0,0,0,.08); }
 
   /* Keyboard well: the darker inside of the body under the keys and wheels */
-  .well { left: 20px; top: 455px; width: 1340px; height: 348.4px; border-radius: 12px 12px 6px 6px;
+  .well { left: 20px; top: 599px; width: 1340px; height: 348.4px; border-radius: 12px 12px 6px 6px;
     background: linear-gradient(#e2602a, #c24e1c);
     box-shadow: inset 0 7px 10px rgba(0,0,0,.32), inset 0 -1px 0 rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.3); }
 
@@ -141,6 +141,27 @@
     background: linear-gradient(rgb(0,247,144), rgb(0,140,80)); box-shadow: 0 0 6px rgba(1,236,137,.7); }
   .kn.grab .rot i, .kn:hover .rot i { filter: brightness(1.25); }
   .sr:focus-visible + .kn .cap { outline: 2px solid #000; outline-offset: 4px; }
+
+  /* ---------- Step sequencer: 16 steps = LED + note + pad ---------- */
+  .seq-steps { position: absolute; left: 270px; top: 26px; display: flex; gap: 4px; }
+  .seq-step { width: 62px; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: opacity .15s; }
+  .seq-step.off-len { opacity: .35; }
+  .seq-step .num { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; height: 12px; }
+  .seq-step .num i { width: 7px; height: 7px; border-radius: 50%; background: #3a1606; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
+  .seq-step.play .num i { background: var(--led); box-shadow: 0 0 6px rgba(0,255,148,.9); }
+  .seq-step:nth-child(4n+1) .num { text-decoration: underline; text-underline-offset: 2px; }
+  .seq-note { width: 56px; height: 26px; border-radius: 5px; background: #0d0d0d; color: var(--led); cursor: ns-resize;
+    font: 800 13px/26px Inter, "Helvetica Neue", Arial, sans-serif; text-align: center; text-shadow: 0 0 6px rgba(0,255,148,.55);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.22); touch-action: none; }
+  .seq-step.rest .seq-note { color: #2f6b52; text-shadow: none; }
+  .seq-note:focus-visible, .seq-pad:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  .seq-step.cursor .seq-note { box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 0 0 2px #fff; }
+  .seq-pad { width: 56px; height: 30px; padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+    background: linear-gradient(#3b3b3b, #232323);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6); }
+  .seq-pad[aria-pressed="true"] { background: linear-gradient(rgb(60,255,170), rgb(0,190,110));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.25), 0 0 10px rgba(1,236,137,.65); }
+  .seq-step.play .seq-pad { filter: brightness(1.35); }
 
   /* ---------- Lit buttons (trays like on drum machines) ---------- */
   .tray { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: #111;
@@ -235,7 +256,7 @@
   .oct-led:focus-visible { outline: 2px solid var(--led); outline-offset: -2px; border-radius: 3px; }
 
   /* ---------- Pitch and mod wheels (left of the keys) ---------- */
-  .wheelbox { left: 20px; top: 478px; width: 100px; height: 325.4px; background: #1d1d1d; border-radius: 6.26px; }
+  .wheelbox { left: 20px; top: 622px; width: 100px; height: 325.4px; background: #1d1d1d; border-radius: 6.26px; }
   .wheel { position: absolute; top: 52px; width: 30px; height: 190px; border-radius: 6px; cursor: ns-resize; touch-action: none;
     background: #090909; box-shadow: inset 0 2px 6px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.08); }
   .wh-drum { position: absolute; inset: 4px 3px; border-radius: 4px; overflow: hidden; background: #262626; }
@@ -249,7 +270,7 @@
   .sr:focus-visible + .wheel { outline: 2px solid var(--led); outline-offset: 2px; }
 
   /* ---------- Keyboard (Mini Synth keys, 25 of them, scaled to fit) ---------- */
-  .keybed { left: 132px; top: 478px; width: 1465.29px; height: 388.24px; transform: scale(.83806); transform-origin: 0 0;
+  .keybed { left: 132px; top: 622px; width: 1465.29px; height: 388.24px; transform: scale(.83806); transform-origin: 0 0;
     background: #1d1d1d; border-radius: 6.26px; touch-action: none; }
   .key { position: absolute; cursor: pointer; }
   .key img { position: absolute; pointer-events: none; display: block; max-width: none; }
@@ -408,6 +429,8 @@
   <div class="abs section" id="secLfo" style="left:444px; top:253px; width:260px; height:190px"><h2>LFO</h2></div>
   <div class="abs section" id="secArp" style="left:716px; top:253px; width:290px; height:190px"><h2>Arpeggiator</h2></div>
   <div class="abs section" id="secFx" style="left:1018px; top:253px; width:342px; height:190px"><h2>Effects</h2></div>
+  <div class="abs section" id="secSeq" style="left:20px; top:455px; width:1340px; height:132px"><h2>Step Sequencer</h2>
+    <div class="seq-steps" id="seqSteps" role="group" aria-label="Sequencer steps"></div></div>
 
   <!-- ===== Wheels + keyboard ===== -->
   <div class="abs wheelbox" id="wheels">
@@ -504,13 +527,13 @@
 <script src="../shared/models.js?v=1"></script>
 <script src="../shared/vendor/lamejs/lame.min.js"></script>
 <script src="../shared/recorder.js?v=1"></script>
-<script src="../shared/share.js?v=1"></script>
+<script src="../shared/share.js?v=2"></script>
 
 <script>
 /* ============================================================
    0. Scaling the device to the window width
    ============================================================ */
-const DEV_W = 1380, DEV_H = 830;
+const DEV_W = 1380, DEV_H = 974;
 function fit() {
   const s = Math.min(1, (document.documentElement.clientWidth - 32) / DEV_W);
   document.getElementById('device').style.transform = `scale(${s})`;
@@ -638,6 +661,15 @@ const PANEL = {
           min, max, value, curve, x: 96 + i * 78, y: 28 + r * 52, d: 30, w: 70 })),
       ]),
   ],
+  secSeq: [   // pattern settings; the steps themselves are drawn in #seqSteps (section 5b)
+    { t: 'toggles', label: 'Transport', x: 14, y: 28, items: [{ id: 'seqOn', text: 'Play', long: 'Sequencer play (Space)', w: 46 }, { id: 'seqRec', text: 'Rec', long: 'Step record (play keys to fill steps)', w: 40 }] },
+    { t: 'toggles', label: 'Keys', x: 128, y: 28, items: [{ id: 'seqTrans', text: 'Transp', long: 'Keys transpose the pattern', w: 54 }] },
+    { t: 'knob', id: 'seqGate', label: 'Gate', long: 'Sequencer gate length', min: 0.1, max: 1, value: 0.5, x: 196, y: 26, d: 34, w: 60 },
+    { t: 'radios', name: 'seqLen', label: 'Steps', long: 'Pattern length', x: 14, y: 80, value: '16', small: 1, bw: 30,
+      opts: [['8', '8', '8 steps'], ['16', '16', '16 steps']] },
+    { t: 'radios', name: 'seqRate', label: 'Rate', long: 'Sequencer rate', x: 92, y: 80, value: '16', small: 1, bw: 36,
+      opts: [['8', '1/8', 'Eighth notes'], ['16', '1/16', 'Sixteenth notes']] },
+  ],
 };
 // Envelope fader ranges (times on an exponential curve: fine control of short times)
 function ENV_RANGE(n, def) {
@@ -676,7 +708,11 @@ function readParams() {
   return p;
 }
 const applyParams = () => Engine.set(readParams());
-const noteOn = (note, vel) => Engine.noteOn(note, vel);
+const noteOn = (note, vel) => {
+  if (chk('seqTrans') && Engine.seqPlaying && !chk('seqRec')) { seqTranspose(note); return; }   // keys move the running pattern
+  if (chk('seqRec')) seqRecord(note);
+  Engine.noteOn(note, vel);
+};
 const noteOff = note => Engine.noteOff(note);
 const arpReset = () => Engine.arpReset();
 Engine.on.keyState = (note, on) => setKeyState(note, on);
@@ -702,7 +738,7 @@ const fmt = {
   fenv: v => Math.abs(v) < 1 ? 'Off' : (v > 0 ? '+' : '−') + (Math.abs(v) / 1200).toFixed(1) + ' oct',
   aA: sec, aD: sec, aS: pct, aR: sec, fA: sec, fD: sec, fS: pct, fR: sec,
   lfoRate: v => chk('lfoSync') ? lfoDiv()[0] + ' note' : (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' Hz', lfoDepth: pct,
-  arpTempo: v => Math.round(v) + ' BPM', arpGate: pct,
+  arpTempo: v => Math.round(v) + ' BPM', arpGate: pct, seqGate: pct,
   choRate: v => v.toFixed(2) + ' Hz', choDepth: pct, choMix: pct,
   dlyTime: v => Math.round(v * 1000) + ' ms', dlyFb: pct, dlyMix: pct,
   revSize: v => v.toFixed(1) + ' s', revTone: pct, revMix: pct,
@@ -815,6 +851,7 @@ document.querySelectorAll('#device .section input[type=radio], #device .section 
     if (inp.id === 'arpHold' && !inp.checked) Engine.unlatch();
     if (inp.id === 'lfoSync' || inp.name === 'lfoDest') $('lfoRate')._draw();
     applyParams();
+    if (inp.closest('#secSeq')) seqControl(inp);
     if (!loading) lcdParam(inp.dataset.label, switchText(inp));
   });
 });
@@ -967,6 +1004,129 @@ function releaseAll() { held.clear(); Engine.releaseAll(); }
 addEventListener('blur', releaseAll);
 
 /* ============================================================
+   5b. Step sequencer (16 steps): a pattern of notes played on the arp's tempo
+   Each step = note + on / off. Not part of a preset: the pattern is kept apart
+   (this browser + your account settings) and travels in a shared link.
+   Pad = step on / off, note box = drag up / down, wheel or ↑ ↓ (Shift = octave).
+   Rec: played keys fill the steps one by one. Transp: while playing, keys move the pattern.
+   ============================================================ */
+const SEQ_KEY = 'orangeSqueezer.medium.seq';
+const SEQ_DEFAULT = [48, 48, 60, 48, 55, 48, 58, 48, 48, 60, 48, 55, 63, 48, 58, 55].map(n => ({ n, on: true }));
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = n => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+let seqSteps = SEQ_DEFAULT.map(s => ({ ...s })), seqCursor = 0, seqGen = 0, seqFromLink = false;
+const seqEls = [];
+
+$('secSeq').insertAdjacentHTML('beforeend', '<div class="ctl tl" style="left:184px; top:80px"><span class="cl">Pattern</span><div class="tray"><button class="kbtn sm" id="seqClear" type="button" title="Turn every step off" style="width:48px; height:24px">Clear</button></div></div>');
+
+function seqRender() {
+  const len = +radio('seqLen');
+  seqEls.forEach((el, i) => {
+    const s = seqSteps[i];
+    el.note.textContent = noteName(s.n);
+    el.note.setAttribute('aria-valuenow', s.n); el.note.setAttribute('aria-valuetext', noteName(s.n));
+    el.pad.setAttribute('aria-pressed', s.on);
+    el.box.classList.toggle('rest', !s.on);
+    el.box.classList.toggle('off-len', i >= len);
+    el.box.classList.toggle('cursor', chk('seqRec') && i === seqCursor);
+  });
+}
+function seqChanged() { Engine.seqSteps(seqSteps); seqRender(); seqSave(); }
+const seqState = () => ({ steps: seqSteps.map(s => [s.n, s.on ? 1 : 0]), len: +radio('seqLen'), rate: +radio('seqRate'), gate: +(+$('seqGate').value).toFixed(2) });
+let seqSaveTimer = null;
+function seqSave() {
+  clearTimeout(seqSaveTimer);
+  seqSaveTimer = setTimeout(() => {
+    try { localStorage.setItem(SEQ_KEY, JSON.stringify(seqState())); } catch (e) {}
+    if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+  }, 300);
+}
+function seqLoad(o) {   // { steps: [[note, on], …], len, rate, gate } (from storage, account or a shared link)
+  if (!o || !Array.isArray(o.steps)) return;
+  seqSteps = SEQ_DEFAULT.map((d, i) => {
+    const s = o.steps[i];
+    return Array.isArray(s) ? { n: Math.round(clamp(+s[0] || 48, 24, 96)), on: !!+s[1] } : { ...d, on: false };
+  });
+  const pick = (name, v) => { const r = document.querySelector(`input[name="${name}"][value="${v}"]`); if (r) r.checked = true; };
+  if (o.len) pick('seqLen', o.len);
+  if (o.rate) pick('seqRate', o.rate);
+  if (o.gate) { $('seqGate').value = clamp(+o.gate, 0.1, 1); $('seqGate')._draw(); }
+  applyParams();
+  Engine.seqSteps(seqSteps); seqRender();
+}
+
+(function buildSteps() {
+  const wrap = $('seqSteps');
+  for (let i = 0; i < 16; i++) {
+    const box = document.createElement('div');
+    box.className = 'seq-step';
+    box.innerHTML = `<span class="num"><i></i>${i + 1}</span><div class="seq-note" tabindex="0" role="spinbutton" aria-label="Step ${i + 1} note" aria-valuemin="24" aria-valuemax="96"></div><button class="seq-pad" type="button" aria-label="Step ${i + 1} on"></button>`;
+    const note = box.querySelector('.seq-note'), pad = box.querySelector('.seq-pad');
+    const setNote = n => {
+      seqSteps[i].n = Math.round(clamp(n, 24, 96));
+      seqChanged();
+      lcdParam('Step ' + (i + 1), noteName(seqSteps[i].n));
+    };
+    pad.addEventListener('click', () => { seqSteps[i].on = !seqSteps[i].on; seqChanged(); lcdParam('Step ' + (i + 1), seqSteps[i].on ? noteName(seqSteps[i].n) : 'Rest'); });
+    note.addEventListener('pointerdown', e => {
+      e.preventDefault(); note.focus({ preventScroll: true });
+      note.setPointerCapture(e.pointerId);
+      const y0 = e.clientY, n0 = seqSteps[i].n;
+      const move = ev => { const n = Math.round(n0 + (y0 - ev.clientY) / 8); if (n !== seqSteps[i].n) setNote(n); };
+      const up = () => { note.removeEventListener('pointermove', move); note.removeEventListener('pointerup', up); note.removeEventListener('pointercancel', up); };
+      note.addEventListener('pointermove', move); note.addEventListener('pointerup', up); note.addEventListener('pointercancel', up);
+    });
+    note.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) >= 2) setNote(seqSteps[i].n - Math.sign(e.deltaY) * (e.shiftKey ? 12 : 1)); }, { passive: false });
+    note.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault(); e.stopPropagation();
+      setNote(seqSteps[i].n + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 12 : 1));
+    });
+    seqEls.push({ box, note, pad });
+    wrap.appendChild(box);
+  }
+})();
+
+function seqRecord(note) {   // step record: the played note goes to the cursor, the cursor moves on
+  const len = +radio('seqLen');
+  seqSteps[seqCursor] = { n: Math.round(clamp(note, 24, 96)), on: true };
+  lcdParam('Step ' + (seqCursor + 1), noteName(note));
+  seqCursor = (seqCursor + 1) % len;
+  seqChanged();
+}
+function seqTranspose(note) {
+  const t = note - baseNote();
+  Engine.seqTranspose(t);
+  lcdParam('Transpose', (t > 0 ? '+' : '') + t + ' st');
+}
+function seqControl(inp) {   // a sequencer button or setting changed
+  if (inp.id === 'seqOn') Engine.seqPlay(inp.checked);
+  if (inp.id === 'seqRec' && inp.checked) seqCursor = 0;
+  if (inp.id === 'seqTrans' && !inp.checked) Engine.seqTranspose(0);
+  if (inp.name === 'seqLen' && seqCursor >= +inp.value) seqCursor = 0;
+  seqRender();
+  if (inp.type === 'radio') seqSave();
+}
+$('seqGate').addEventListener('change', seqSave);
+$('seqClear').addEventListener('click', () => { seqSteps.forEach(s => s.on = false); seqCursor = 0; seqChanged(); lcdParam('Pattern', 'Cleared'); });
+
+// Light the step that is sounding (the engine schedules ahead, so wait for its moment)
+Engine.on.seqStep = (i, delay) => {
+  if (i < 0) { seqGen++; seqEls.forEach(el => el.box.classList.remove('play')); return; }
+  const g = seqGen;
+  setTimeout(() => { if (g !== seqGen) return; seqEls.forEach((el, j) => el.box.classList.toggle('play', j === i)); }, Math.max(0, delay * 1000));
+};
+// Space = play / stop (not while typing, and not on a focused button, which Space presses)
+addEventListener('keydown', e => {
+  if (e.key !== ' ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  if (e.target.closest && e.target.closest('button, #display, .seq-note, input[type=radio], input[type=checkbox]')) return;
+  e.preventDefault(); $('seqOn').click();
+});
+
+try { seqLoad(JSON.parse(localStorage.getItem(SEQ_KEY))); } catch (e) {}
+Engine.seqSteps(seqSteps); seqRender();
+
+/* ============================================================
    6. Web MIDI: notes, pitch bend (0xE0) and mod wheel (CC1)
    ============================================================ */
 if (navigator.requestMIDIAccess) {
@@ -1019,9 +1179,9 @@ function onMidi(m) {
    8. Presets: banks A and B = factory (32 each), C = mine
    A preset = name, category and params (every control in the black-framed sections; no volume, octave or wheels).
    ============================================================ */
-const PARAM_RANGES = [...document.querySelectorAll('#device .section input[type=range]')].map(i => i.id);
-const PARAM_RADIOS = [...new Set([...document.querySelectorAll('#device .section input[type=radio]')].map(i => i.name))];
-const PARAM_CHECKS = [...document.querySelectorAll('#device .section input[type=checkbox]')].map(i => i.id).filter(id => id !== 'arpHold');
+const PARAM_RANGES = [...document.querySelectorAll('#device .section:not(#secSeq) input[type=range]')].map(i => i.id);
+const PARAM_RADIOS = [...new Set([...document.querySelectorAll('#device .section:not(#secSeq) input[type=radio]')].map(i => i.name))];
+const PARAM_CHECKS = [...document.querySelectorAll('#device .section:not(#secSeq) input[type=checkbox]')].map(i => i.id).filter(id => id !== 'arpHold');
 const CATEGORIES = ['Init', 'Keys', 'Lead', 'Bass', 'Pad', 'Pluck', 'Arp', 'Strings', 'FX'];   // order for Shift + ← →
 const SAVE_CATEGORIES = ['Init', 'Keys', 'Lead', 'Bass', 'Pad', 'Pluck', 'Arp', 'Strings', 'FX'];   // allowed by the database (migration 003)
 const PRESET_FORMAT = 1;
@@ -1094,7 +1254,7 @@ function selectPreset(i) {
 
 const markDirty = () => { if (!loading && !dirty) { dirty = true; render(); } };
 PARAM_RANGES.forEach(id => $(id).addEventListener('input', markDirty));
-document.querySelectorAll('#device .section input[type=radio], #device .section input[type=checkbox]').forEach(i => { if (i.id !== 'arpHold') i.addEventListener('change', markDirty); });
+document.querySelectorAll('#device .section:not(#secSeq) input[type=radio], #device .section:not(#secSeq) input[type=checkbox]').forEach(i => { if (i.id !== 'arpHold') i.addEventListener('change', markDirty); });
 $('volume').addEventListener('input', () => saveSettingsSoon());
 
 let msgTimer = null;
@@ -1238,7 +1398,7 @@ function saveSettingsSoon() {
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(() => {
     const p = presets[cur];
-    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume') })
+    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume'), seq: seqState() })
       .catch(e => console.warn('Settings not saved:', e.message));
   }, 800);
 }
@@ -1259,6 +1419,7 @@ async function setUser(u) {
     if (s) {
       if (s.octave) setOctave(s.octave);
       if (s.volume != null) { $('volume').value = s.volume; $('volume').dispatchEvent(new Event('input')); }
+      if (s.seq && !Engine.seqPlaying && !seqFromLink) seqLoad(s.seq);   // a pattern opened from a link wins
       const fp = factory.find(p => keyOf(p) === s.lastPreset);
       const b = fp ? fp.bank : s.lastPreset && s.lastPreset.startsWith('u:') ? 'C' : null;
       if (b && !dirty) {
@@ -1472,7 +1633,7 @@ Recorder.attach({ container: $('bar'), before: $('acctGroup'), model: SYNTH, out
 
 $('btnShare').addEventListener('click', async () => {
   const p = presets[cur];
-  const preset = { name: shared ? shared.name : p ? p.name : 'My sound', category: shared ? shared.category : p ? p.category : 'Init', params: currentParams() };
+  const preset = { name: shared ? shared.name : p ? p.name : 'My sound', category: shared ? shared.category : p ? p.category : 'Init', params: currentParams(), seq: seqState() };
   const ok = await ShareLink.copy(ShareLink.link(SYNTH, preset));
   lcdMessage(ok ? 'Link copied' : 'Link ready');
 });
@@ -1483,6 +1644,7 @@ $('btnShare').addEventListener('click', async () => {
   if (s && s.model !== SYNTH && ['mini', 'medium', 'large'].includes(s.model)) location.replace('../' + s.model + '/?preset=' + ShareLink.encode(s.model, s));
   else if (s) {
     applyPreset({ params: s.params });
+    if (s.seq) { seqLoad(s.seq); seqFromLink = true; }
     shared = { name: s.name, category: s.category };
     dirty = true; render();
     lcdMessage('Shared preset');

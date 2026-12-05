@@ -13,7 +13,7 @@ Pick a model from the bar above the instrument. The site opens the one you playe
 | Model | Folder | What it is |
 |---|---|---|
 | **mini** | [`mini/`](mini) | The original Mini Synth: two oscillators + sub, low-pass filter with envelope and LFO, ADSR, delay, 17 keys. |
-| **medium** | [`medium/`](medium) | The bigger sibling: two oscillators with PWM, LP / HP / BP filter (12 / 24 dB) with drive, two ADSRs, LFO with four destinations, arpeggiator, chorus / delay / reverb, 25 keys, pitch and mod wheels, 64 factory presets. |
+| **medium** | [`medium/`](medium) | The bigger sibling: two oscillators with PWM, LP / HP / BP filter (12 / 24 dB) with drive, two ADSRs, LFO with four destinations, arpeggiator, 16-step sequencer, chorus / delay / reverb, 25 keys, pitch and mod wheels, 64 factory presets. |
 | **large** | | Coming soon. |
 
 Each model keeps its sound engine in its own `engine.js`, apart from the interface (`index.html`). Code used by every model lives in [`shared/`](shared): the Supabase data layer, the model switcher, fonts and key graphics.
@@ -21,7 +21,7 @@ Each model keeps its sound engine in its own `engine.js`, apart from the interfa
 ## Features in every model
 
 - **Record** what you play (button or `R`) and download it as WAV or MP3.
-- **Share** a sound: the link carries the whole preset, the person who opens it hears your sound and can save it.
+- **Share** a sound: the link carries the whole preset (and the sequencer pattern), the person who opens it hears your sound and can save it.
 - Accounts (Supabase): your own presets and settings, per model.
 
 ## Version history
@@ -40,6 +40,7 @@ Screenshots of each interface iteration: [`screenshots/v1/`](screenshots/v1), [`
 - Computer keyboard: `A W S E D F T G Y H U J K O L P ;`
 - `←` `→` presets (with Shift: next category), `↑` `↓` octave
 - Mouse or touch on the on-screen keys, MIDI controller (medium: pitch bend and mod wheel too)
+- Medium sequencer: `Space` play / stop; click pads to turn steps on, drag a note up / down; **Rec** fills steps from the keys, **Transp** lets the keys transpose a running pattern
 
 ## Running locally
 

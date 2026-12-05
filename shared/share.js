@@ -1,7 +1,8 @@
 /* ============================================================
    Orange Squeezer: share a preset by link (shared by every model).
    The whole preset travels in the address: ?preset=<base64url of {v, m, n, c, p}>
-     v = format version, m = model (mini / medium / large), n = name, c = category, p = params.
+     v = format version, m = model (mini / medium / large), n = name, c = category, p = params,
+     s = sequencer pattern (optional, models with a sequencer).
    No database needed, so it works for guests too. Opening the link loads the sound as a modified
    preset ("*"), which the visitor can save to their own bank.
    ============================================================ */
@@ -11,14 +12,16 @@
   const unb64url = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
   function encode(model, preset) {
-    const json = JSON.stringify({ v: VERSION, m: model, n: preset.name, c: preset.category, p: preset.params });
+    const o = { v: VERSION, m: model, n: preset.name, c: preset.category, p: preset.params };
+    if (preset.seq) o.s = preset.seq;
+    const json = JSON.stringify(o);
     return b64url(new TextEncoder().encode(json));
   }
   function decode(code) {
     try {
       const o = JSON.parse(new TextDecoder().decode(unb64url(code)));
       if (!o || typeof o.p !== 'object' || typeof o.m !== 'string') return null;
-      return { model: o.m, name: String(o.n || 'Shared preset').slice(0, 32), category: String(o.c || 'Init'), params: o.p };
+      return { model: o.m, name: String(o.n || 'Shared preset').slice(0, 32), category: String(o.c || 'Init'), params: o.p, seq: o.s && typeof o.s === 'object' ? o.s : null };
     } catch (e) { return null; }
   }
 

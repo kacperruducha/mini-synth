@@ -8,7 +8,7 @@
 window.Engine = (() => {
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 let P = {};                             // current control values from the page
-const on = { keyState() {}, arpNote() {} };   // callbacks: key lit / unlit, arp note (delay in s, length in s)
+const on = { keyState() {}, arpNote() {}, seqStep() {} };   // callbacks: key lit / unlit, arp note (delay in s, length in s), sequencer step (index or -1, delay in s)
 
 /* ============================================================
    Audio engine (Web Audio API)
@@ -381,6 +381,32 @@ function arpReset() {
   arp.held = []; arp.latched = [];
 }
 
+/* ============================================================
+   Step sequencer: up to 16 steps (note + on / off), tempo from the arp's Tempo knob (one clock for all).
+   Scheduled ahead on the audio clock like the arpeggiator. Steps come from the page (Engine.seqSteps);
+   length, rate and gate are controls (P.seqLen, P.seqRate, P.seqGate). Keys can transpose it (seqTranspose).
+   ============================================================ */
+const seq = { steps: [], step: 0, next: 0, timer: null, transpose: 0 };
+const SEQ_RATE = { 8: 0.5, 16: 0.25 };
+function seqTick() {
+  const len = +P.seqLen || 16;
+  while (seq.next < ctx.currentTime + 0.12) {
+    const i = seq.step % len, s = seq.steps[i], dur = 60 / P.arpTempo * SEQ_RATE[P.seqRate || 16];
+    if (s && s.on) makeVoice(s.n + seq.transpose, 0.85, seq.next, seq.next + dur * P.seqGate);
+    on.seqStep(i, seq.next - ctx.currentTime);
+    seq.step++; seq.next += dur;
+  }
+}
+function seqPlay(run) {
+  if (!run) { clearInterval(seq.timer); seq.timer = null; on.seqStep(-1, 0); return; }
+  initAudio();
+  if (ctx.state === 'suspended') ctx.resume();
+  if (seq.timer) return;
+  seq.step = 0; seq.next = ctx.currentTime + 0.03;
+  seq.timer = setInterval(seqTick, 25);
+  seqTick();
+}
+
 function set(params) { P = params; applyParams(); }
 // Release every note the engine holds (keys, mono stack, arp keys); arp keys latched by Hold stay
 function releaseAll() { [...voices.keys(), ...monoStack, ...arp.held].forEach(n => noteOff(n)); }
@@ -389,6 +415,8 @@ function unlatch() { arp.latched = []; if (!arp.held.length) arpStop(); }
 
 return {
   set, noteOn, noteOff, releaseAll, arpReset, unlatch, on, init: initAudio,
+  seqPlay, seqSteps(steps) { seq.steps = steps; }, seqTranspose(st) { seq.transpose = st; },
+  get seqPlaying() { return !!seq.timer; },
   get analyser() { return analyser; },
   get ctx() { return ctx; },
   get activeCount() { return active.size; },
