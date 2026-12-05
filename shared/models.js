@@ -9,7 +9,7 @@
   const MODELS = [
     { id: 'mini',   name: 'mini',   note: 'Simple, 17 keys' },
     { id: 'medium', name: 'medium', note: 'Richer, 25 keys + arp' },
-    { id: 'large',  name: 'large',  note: 'Coming soon', soon: true },
+    { id: 'large',  name: 'large',  note: '37 keys, drums, looper' },
   ];
   const current = window.SYNTH_MODEL;
   try { localStorage.setItem('orangeSqueezer.model', current); } catch (e) {}

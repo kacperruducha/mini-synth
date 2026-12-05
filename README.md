@@ -4,7 +4,7 @@ A family of subtractive synthesizers in the browser (Web Audio API), written in 
 
 **Play it live: https://orange-squeezer.vercel.app** (deployed on Vercel from the `main` branch; every push publishes a new version).
 
-![Orange Squeezer medium with the model switcher](screenshots/v3/i1-model-switcher.png)
+![Orange Squeezer large with the model switcher](screenshots/v3/i4-large.png)
 
 ## Models
 
@@ -14,7 +14,7 @@ Pick a model from the bar above the instrument. The site opens the one you playe
 |---|---|---|
 | **mini** | [`mini/`](mini) | The original Mini Synth: two oscillators + sub, low-pass filter with envelope and LFO, ADSR, delay, 17 keys. |
 | **medium** | [`medium/`](medium) | The bigger sibling: two oscillators with PWM, LP / HP / BP filter (12 / 24 dB) with drive, two ADSRs, LFO with four destinations, arpeggiator, 16-step sequencer, chorus / delay / reverb, 25 keys, pitch and mod wheels, 64 factory presets. |
-| **large** | | Coming soon. |
+| **large** | [`large/`](large) | The biggest: the medium voice with 37 keys, a drum machine (kick, snare, hat, clap), a 5-track step sequencer (synth + 4 drums, up to 32 steps, swing) and a looper (1, 2 or 4 bars in time with the sequencer, overdub layers, undo). |
 
 Each model keeps its sound engine in its own `engine.js`, apart from the interface (`index.html`). Code used by every model lives in [`shared/`](shared): the Supabase data layer, the model switcher, fonts and key graphics.
 
@@ -40,7 +40,8 @@ Screenshots of each interface iteration: [`screenshots/v1/`](screenshots/v1), [`
 - Computer keyboard: `A W S E D F T G Y H U J K O L P ;`
 - `←` `→` presets (with Shift: next category), `↑` `↓` octave
 - Mouse or touch on the on-screen keys, MIDI controller (medium: pitch bend and mod wheel too)
-- Medium sequencer: `Space` play / stop; click pads to turn steps on, drag a note up / down; **Rec** fills steps from the keys, **Transp** lets the keys transpose a running pattern
+- Sequencer (medium, large): `Space` play / stop; click pads to turn steps on, drag a note up / down; **Rec** fills steps from the keys, **Transp** lets the keys transpose a running pattern
+- Large looper: **Rec** (or `Shift` + `L`) records 1, 2 or 4 bars, then loops; Rec again adds a layer, **Undo** removes it
 
 ## Running locally
 

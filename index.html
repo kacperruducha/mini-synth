@@ -9,7 +9,7 @@
      This page only opens a model: the one you played last (remembered by shared/models.js), otherwise medium.
      The address hash is kept, because Supabase email links (password reset, sign-up confirmation) carry data there. */
   (function () {
-    const MODELS = ['mini', 'medium'];
+    const MODELS = ['mini', 'medium', 'large'];
     let m = 'medium';
     try { const saved = localStorage.getItem('orangeSqueezer.model'); if (MODELS.includes(saved)) m = saved; } catch (e) {}
     const file = location.protocol === 'file:' ? 'index.html' : '';
