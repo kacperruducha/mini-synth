@@ -23,6 +23,11 @@
 
   // Supabase returns { data, error }; here we turn the error into an exception so the caller can use try/catch
   const must = r => { if (r.error) throw r.error; return r.data; };
+
+  // Medium Synth shares the Mini Synth database. Its user presets carry params.synth = 'medium'
+  // (and only those are listed here); its settings live under settings.medium in the same row.
+  const SYNTH = 'medium';
+  const tag = params => ({ ...params, synth: SYNTH });
   const COLS = 'id, slug, name, category, params, format, is_factory';
   const toPreset = row => ({ id: row.id, slug: row.slug, name: row.name, category: row.category, params: row.params, format: row.format });
 
@@ -55,25 +60,29 @@
       return rows.map(toPreset);
     },
     async myPresets(userId) {
-      const rows = must(await client.from('presets').select(COLS).eq('user_id', userId).order('name'));
+      const rows = must(await client.from('presets').select(COLS).eq('user_id', userId).eq('params->>synth', SYNTH).order('name'));
       return rows.map(toPreset);
     },
     // user_id is set by the database (default auth.uid()), so nobody can save a preset as someone else
     async createPreset({ name, category, params, format }) {
-      return toPreset(must(await client.from('presets').insert({ name, category, params, format }).select(COLS).single()));
+      return toPreset(must(await client.from('presets').insert({ name, category, params: tag(params), format }).select(COLS).single()));
     },
     async updatePreset(id, fields) {
+      if (fields.params) fields = { ...fields, params: tag(fields.params) };
       return toPreset(must(await client.from('presets').update(fields).eq('id', id).select(COLS).single()));
     },
     async deletePreset(id) { must(await client.from('presets').delete().eq('id', id)); },
 
-    /* --- User settings (one row per person, jsonb field) --- */
+    /* --- User settings (one row per person, jsonb field; Medium Synth uses settings.medium) --- */
     async getSettings(userId) {
       const row = must(await client.from('user_settings').select('settings').eq('user_id', userId).maybeSingle());
-      return row ? row.settings : null;
+      return row && row.settings ? row.settings[SYNTH] || null : null;
     },
     async saveSettings(userId, settings) {
-      must(await client.from('user_settings').upsert({ user_id: userId, settings }));
+      // Read the whole row first, so Mini Synth's settings in it stay untouched
+      const row = must(await client.from('user_settings').select('settings').eq('user_id', userId).maybeSingle());
+      const all = { ...(row && row.settings), [SYNTH]: settings };
+      must(await client.from('user_settings').upsert({ user_id: userId, settings: all }));
     },
   };
 })();
