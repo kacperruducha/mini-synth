@@ -469,10 +469,10 @@
 
   <!-- Banks: A–E = factory (A = mini sounds, B C = medium, D E = large; each model lists its own tier and the smaller ones), U = yours, ★ = favorites -->
   <div class="abs tray bank-tray" role="group" aria-label="Preset bank">
-    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" title="Factory A: mini sounds" aria-label="Bank A: mini factory presets">A</button>
+    <button class="kbtn" id="bankA" type="button" aria-pressed="false" title="Factory A: mini sounds" aria-label="Bank A: mini factory presets">A</button>
     <button class="kbtn" id="bankB" type="button" aria-pressed="false" title="Factory B: medium keys, leads, basses, pads" aria-label="Bank B: medium factory presets (keys, leads, basses, pads)">B</button>
     <button class="kbtn" id="bankC" type="button" aria-pressed="false" title="Factory C: medium plucks, arps, strings, effects" aria-label="Bank C: medium factory presets (plucks, arps, strings, effects)">C</button>
-    <button class="kbtn" id="bankD" type="button" aria-pressed="false" title="Factory D: large keys, leads, basses, pads" aria-label="Bank D: large factory presets (keys, leads, basses, pads)">D</button>
+    <button class="kbtn on" id="bankD" type="button" aria-pressed="true" title="Factory D: large keys, leads, basses, pads" aria-label="Bank D: large factory presets (keys, leads, basses, pads)">D</button>
     <button class="kbtn" id="bankE" type="button" aria-pressed="false" title="Factory E: large plucks, arps, strings, effects" aria-label="Bank E: large factory presets (plucks, arps, strings, effects)">E</button>
     <button class="kbtn" id="bankU" type="button" aria-pressed="false" title="Your presets" aria-label="Bank U: your presets">U</button>
     <button class="kbtn" id="bankF" type="button" aria-pressed="false" title="Favorites (Shift + F marks the current preset)" aria-label="Favorites">★</button>
@@ -1509,7 +1509,7 @@ const DEFAULTS = currentParams();
 const fromCode = () => (window.FACTORY_PRESETS || []).map(p => ({ ...p, factory: true }));
 const factory = fromCode();
 let mine = [];
-let bank = 'A';
+let bank = 'D';                               // start on this model's own sounds (bank A = mini's, shared by the family)
 const BANKS = ['A', 'B', 'C', 'D', 'E', 'U', 'F'];   // U = user presets, F = favorites
 const bankPos = { A: 0, B: 0, C: 0, D: 0, E: 0, U: 0, F: 0 };
 // Favorites: preset keys ('f:<slug>' / 'u:<id>'), kept in this browser and in the account settings

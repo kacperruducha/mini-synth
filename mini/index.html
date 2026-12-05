@@ -601,6 +601,7 @@ const UI = {
   },
   names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
   divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
+  hidden(o) { return `<input type="checkbox" id="${o.id}" hidden tabindex="-1">`; },   // a preset value with no control
   mini(o) {   // small on / off switch squeezed into a label row
     return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}"${o.w ? ` style="width:${o.w}px"` : ''}>${o.text}</label></div>`;
   },
@@ -611,7 +612,7 @@ const PANEL = {
   secOsc: [
     { t: 'radios', name: 'wave1', label: 'Wave', long: 'Oscillator wave (both oscillators)', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'names', x: 14, y: 84, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
-    { t: 'mini', id: 'subSine', text: 'Sine sub', long: 'Sine sub (off = square sub)', x: 138, y: 26, w: 52 },
+    { t: 'hidden', id: 'subSine' },   // no switch on mini: the value only comes from presets (old Mini sounds use a sine sub)
     { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 200, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'detune', label: 'Detune', min: 0, max: 50, step: 1, value: 8, x: 260, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'sub', label: 'Sub', long: 'Sub oscillator (−1 oct)', min: 0, max: 1, value: 0.3, x: 200, y: 94, d: 38, w: 60 },
