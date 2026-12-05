@@ -643,7 +643,7 @@ const PANEL = {
     x: ENV_X(296, i), y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0.7, R: 0.4 }) })),
   secLfo: [   // the LFO moves the filter cutoff
     { t: 'knob', id: 'lfoRate', label: 'Rate', long: 'LFO rate', min: 0.05, max: 20, value: 4, curve: 'exp', x: 16, y: 30, d: 48, w: 80 },
-    { t: 'knob', id: 'lfoDepth', label: 'Depth', long: 'LFO depth (cutoff)', min: 0, max: 1, value: 0, x: 16, y: 106, d: 48, w: 80 },
+    { t: 'knob', id: 'lfoDepth', label: '→ Cutoff', long: 'LFO → cutoff', min: 0, max: 1, value: 0, x: 16, y: 106, d: 48, w: 80 },
   ],
   secFx: [
     { t: 'toggles', x: 14, y: 30, items: [{ id: 'dlyOn', text: 'On', long: 'Delay', w: 44, on: true }] },
