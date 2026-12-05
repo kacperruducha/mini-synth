@@ -1,7 +1,8 @@
 /* ============================================================
-   Orange Squeezer large sound engine.
-   A superset of the medium engine: every medium setting works the same (a medium preset sounds the same here),
-   and the extras start switched off. Extras:
+   Orange Squeezer sound engine, shared by the whole family (mini, medium, large).
+   Every model plays through this one engine; a smaller model just has fewer controls, and every parameter
+   it doesn't send keeps its neutral value from shared/params.js (load that file first), i.e. switched off.
+   That's why a mini preset sounds the same on medium and large. Beyond the mini / medium voice it has:
      voice       osc 3 (also the FM modulator of osc 1 + 2), unison (1 / 2 / 4 detuned copies of osc 1 + 2),
                  hard sync of osc 2 to osc 1 (an AudioWorklet oscillator), a second filter (series or parallel)
      modulation  envelope 3, LFO 2, a mod matrix: 4 sources (LFO 2, Env 3, Mod wheel, Velocity) × 7 destinations
@@ -44,7 +45,8 @@ let monoVoice = null;
 const monoStack = [];
 let lastFreq = null;
 let live = {};
-const NOISE_LVL = 0.5, SUB_LVL = 0.6, PEAK = 0.24;
+const NOISE_LVL = 0.5, SUB_LVL = 0.6, PEAK = 0.24;   // sub level is for the square sub; a sine sub plays at full level
+const subLevel = p => p.sub * (p.subSine ? 1 : SUB_LVL);
 const DRIVE_CURVE = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(2 * x) / Math.tanh(2); } return c; })();
 const FX_CURVE = (() => { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(3 * x) / Math.tanh(3); } return c; })();
 const driveIn = d => 0.35 * (1 + d * 10), driveOut = d => (1 / 0.35) / (1 + d * 1.5);
@@ -191,7 +193,7 @@ const ampDepth = () => P.lfoDest === 'amp' ? lfoAmount() * 0.5 : 0;
 
 const voiceParams = () => ({
   wave1: P.wave1, wave2: P.wave2, pw: P.pw, osc2: P.osc2, detune: P.detune,
-  oscMix: P.oscMix, sub: P.sub, noise: P.noise, cutoff: P.cutoff, reso: P.reso,
+  oscMix: P.oscMix, sub: P.sub, subSine: P.subSine, noise: P.noise, cutoff: P.cutoff, reso: P.reso,
   ftype: P.ftype, slope24: P.slope24, drive: P.drive, ampD: ampDepth(),
   osc3Wave: P.osc3Wave || 'sawtooth', osc3: P.osc3 || 0, osc3Fine: P.osc3Fine || 0, osc3Lvl: P.osc3Lvl || 0,
   fmAmt: P.fmAmt || 0, uniSpread: P.uniSpread || 0,
@@ -258,7 +260,7 @@ function updateVoice(v, p, t, k) {
   if (p.oscMix !== live.oscMix) { S(v.mix1.gain, Math.min(1, 1 - p.oscMix)); S(v.mix2.gain, Math.min(1, 1 + p.oscMix)); }
   if (p.osc3Lvl !== live.osc3Lvl) S(v.o3Lvl.gain, p.osc3Lvl);
   if (p.fmAmt !== live.fmAmt) S(v.fmGain.gain, p.fmAmt * 4 * v.o3.f);
-  if (p.sub !== live.sub) S(v.subGain.gain, p.sub * SUB_LVL);
+  if (p.sub !== live.sub || p.subSine !== live.subSine) { S(v.subGain.gain, subLevel(p)); v.sub.type = p.subSine ? 'sine' : 'square'; }
   if (p.noise !== live.noise) S(v.noiseGain.gain, p.noise * NOISE_LVL);
   if (p.cutoff !== live.cutoff) { S(v.f1.frequency, p.cutoff); S(v.f2.frequency, p.cutoff); }
   if (p.ftype !== live.ftype || p.slope24 !== live.slope24 || p.reso !== live.reso) configFilters(v, p, t, k);
@@ -407,9 +409,9 @@ function makeVoice(note, vel = 1, when, offAt) {
   const o3Lvl = G(p.osc3Lvl);
   o3.out.connect(o3Lvl);
   o3.out.connect(fmGain);   // osc 3 is the FM modulator
-  const sub = ctx.createOscillator(); sub.type = 'square';
+  const sub = ctx.createOscillator(); sub.type = p.subSine ? 'sine' : 'square';
   pitchBus.connect(sub.detune);
-  const subGain = G(p.sub * SUB_LVL);
+  const subGain = G(subLevel(p));
   const noise = ctx.createBufferSource(); noise.buffer = noiseBuffer; noise.loop = true;
   const noiseGain = G(p.noise * NOISE_LVL);
 
@@ -780,7 +782,8 @@ function loopPos() {   // 0..1 position in the loop (for the page's progress bar
   return 0;
 }
 
-function set(params) { P = params; applyParams(); }
+const FALLBACK = window.OS_PARAMS ? { ...OS_PARAMS.NEUTRAL, ...OS_PARAMS.PLAYING } : {};
+function set(params) { P = { ...FALLBACK, ...params }; applyParams(); }
 // Release every note the engine holds (keys, mono stack, arp keys); arp keys latched by Hold stay
 function releaseAll() { [...voices.keys(), ...monoStack, ...arp.held].forEach(n => noteOff(n)); }
 // Hold switched off: forget latched keys, stop if nothing is pressed

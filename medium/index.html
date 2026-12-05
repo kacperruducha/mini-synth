@@ -239,8 +239,9 @@
   .lp-bar { position: relative; margin-top: 8px; height: 3px; border-radius: 2px; background: rgba(0,255,148,.15); }
   .lp-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--led); }
 
-  .bank-tray { left: 174.33px; top: 205px; }
-  .bank-lbl { left: 302.33px; top: 213px; }
+  .bank-tray { left: 174.33px; top: 205px; gap: 2px; }
+  .bank-tray .kbtn { width: 21px; }
+  .bank-lbl { left: 299.33px; top: 213px; }
   .arrow-tray { right: 876px; top: 205px; }   /* right edge = right edge of the display (504) */
   .pre-lbl { right: 964px; top: 213px; }
 
@@ -334,6 +335,17 @@
   .dlg { border: 0; border-radius: 12px; padding: 24px; width: min(380px, calc(100vw - 32px)); color: #111;
     font: 400 14px/1.45 Inter, "Helvetica Neue", Arial, sans-serif;
     box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 40px rgba(0,0,0,.2); }
+  /* Find dialog: search all presets */
+  .find-dlg { width: min(460px, calc(100vw - 32px)); }
+  .find-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: 340px; overflow: auto; border: 1px solid #e4e4e7; border-radius: 8px; }
+  .find-list li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; border-top: 1px solid #f4f4f5; }
+  .find-list li:first-child { border-top: 0; }
+  .find-list li:hover, .find-list li.sel { background: #f4f4f5; }
+  .find-list .fb { width: 24px; font-weight: 700; color: #888; font-size: 11px; }
+  .find-list .fn { flex: 1; }
+  .find-list .fc { color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .find-list .fs { color: #d97706; }
+  .find-list .none { cursor: default; color: #888; }
   .dlg::backdrop { background: rgba(0,0,0,.35); }
   .dlg h3 { margin: 0 0 4px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
   .dlg .muted { margin: 0 0 16px; color: #666; font-size: 13px; }
@@ -365,6 +377,8 @@
     <button class="btn ghost" id="btnRename" type="button">Rename</button>
     <button class="btn ghost" id="btnDelete" type="button">Delete</button>
     <button class="btn ghost" id="btnShare" type="button" title="Copy a link to this sound">Share</button>
+    <button class="btn ghost" id="btnFav" type="button" title="Add to favorites (Shift + F)" aria-pressed="false">☆ Favorite</button>
+    <button class="btn ghost" id="btnFind" type="button" title="Find a preset by name or category (/)">Find…</button>
   </div>
   <div class="bar-group" id="acctGroup">
     <span class="bar-status" id="acctStatus"></span>
@@ -407,11 +421,13 @@
     <button class="kbtn" id="nextPreset" type="button" aria-label="Next preset"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1L7.5 5L1 9Z" fill="currentColor"/></svg></button>
   </div>
 
-  <!-- Banks: A and B = factory (32 each), C = mine -->
+  <!-- Banks: A–C = factory (A = mini sounds, B C = medium, D E = large; each model lists its own tier and the smaller ones), U = yours, ★ = favorites -->
   <div class="abs tray bank-tray" role="group" aria-label="Preset bank">
-    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" aria-label="Bank A: factory presets (keys, leads, basses, pads)">A</button>
-    <button class="kbtn" id="bankB" type="button" aria-pressed="false" aria-label="Bank B: factory presets (plucks, arps, strings, effects)">B</button>
-    <button class="kbtn" id="bankC" type="button" aria-pressed="false" aria-label="Bank C: user presets">C</button>
+    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" title="Factory A: mini sounds" aria-label="Bank A: mini factory presets">A</button>
+    <button class="kbtn" id="bankB" type="button" aria-pressed="false" title="Factory B: medium keys, leads, basses, pads" aria-label="Bank B: medium factory presets (keys, leads, basses, pads)">B</button>
+    <button class="kbtn" id="bankC" type="button" aria-pressed="false" title="Factory C: medium plucks, arps, strings, effects" aria-label="Bank C: medium factory presets (plucks, arps, strings, effects)">C</button>
+    <button class="kbtn" id="bankU" type="button" aria-pressed="false" title="Your presets" aria-label="Bank U: your presets">U</button>
+    <button class="kbtn" id="bankF" type="button" aria-pressed="false" title="Favorites (Shift + F marks the current preset)" aria-label="Favorites">★</button>
   </div>
   <div class="abs bank-lbl">Bank</div>
 
@@ -449,7 +465,7 @@
 <p class="hint">
   Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P ;</kbd> (lower on the key = louder).
   Octave: <kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>Z</kbd> <kbd>X</kbd>).
-  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open.
+  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open. Banks A–C = factory, U = yours, ★ = favorites (<kbd>Shift</kbd> + <kbd>F</kbd> marks one); <kbd>/</kbd> = find.
   Knobs: drag up / down (<kbd>Shift</kbd> = fine), scroll, double-click = default.
   <span id="midi">MIDI: checking…</span>
 </p>
@@ -506,6 +522,16 @@
   </form>
 </dialog>
 
+<dialog class="dlg find-dlg" id="findDlg">
+  <form id="findForm" novalidate>
+    <h3>Find a preset</h3>
+    <p class="muted">All banks: type a name or a category, ↑ ↓ to choose, Enter to load.</p>
+    <input type="text" id="findText" autocomplete="off" placeholder="e.g. bass, sync, pad" aria-label="Search presets" aria-controls="findList">
+    <ul class="find-list" id="findList" role="listbox" aria-label="Matching presets"></ul>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Close</button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg" id="delDlg">
   <form id="delForm">
     <h3>Delete preset?</h3>
@@ -518,8 +544,10 @@
   </form>
 </dialog>
 
-<script src="presets-factory.js?v=2"></script>
-<script src="engine.js?v=2"></script>
+<script src="../shared/params.js?v=1"></script>
+<script src="../shared/engine.js?v=1"></script>
+<script src="../shared/presets/mini.js?v=1"></script>
+<script src="../shared/presets/medium.js?v=1"></script>
 <script src="../shared/vendor/supabase/supabase.js"></script>
 <script src="../shared/config.js"></script>
 <script>window.SYNTH_MODEL = 'medium';</script>
@@ -602,7 +630,7 @@ const UI = {
   names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
   divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
   mini(o) {   // small on / off switch squeezed into a label row
-    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}">${o.text}</label></div>`;
+    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}"${o.w ? ` style="width:${o.w}px"` : ''}>${o.text}</label></div>`;
   },
 };
 
@@ -612,6 +640,7 @@ const PANEL = {
     { t: 'radios', name: 'wave1', label: 'Osc 1', long: 'Osc 1 wave', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'radios', name: 'wave2', label: 'Osc 2', long: 'Osc 2 wave', x: 14, y: 84, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'names', x: 14, y: 140, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
+    { t: 'mini', id: 'subSine', text: 'Sine sub', long: 'Sine sub (off = square sub)', x: 138, y: 26, w: 52 },
     { t: 'mini', id: 'sync', text: 'Sync', long: 'Sync osc 2 to osc 1', x: 150, y: 82 },
     { t: 'knob', id: 'pw', label: 'Width', long: 'Pulse width', min: 0.05, max: 0.5, value: 0.5, x: 200, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 260, y: 28, d: 38, w: 60 },
@@ -1003,6 +1032,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   const k = keyName(e);
   if (k === 'z' || k === 'x') { setOctave(octave + (k === 'x' ? 1 : -1)); saveSettingsSoon(); return; }
+  if (k === 'f' && e.shiftKey) return;                 // Shift + F = favorite
   if (k in KEYMAP && !held.has(k)) { held.add(k); noteOn(baseNote() + KEYMAP[k], 0.85); }
 });
 addEventListener('keyup', e => {
@@ -1208,14 +1238,30 @@ const fromCode = () => (window.FACTORY_PRESETS || []).map(p => ({ ...p, factory:
 const factory = fromCode();
 let mine = [];
 let bank = 'A';
-const BANKS = ['A', 'B', 'C'];
-const bankPos = { A: 0, B: 0, C: 0 };
+const BANKS = ['A', 'B', 'C', 'U', 'F'];   // U = user presets, F = favorites
+const bankPos = { A: 0, B: 0, C: 0, U: 0, F: 0 };
+// Favorites: preset keys ('f:<slug>' / 'u:<id>'), kept in this browser and in the account settings
+const FAV_KEY = 'orangeSqueezer.medium.favs';
+let favs = new Set((() => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; } })());
 let presets = [];
 let shared = null;                             // name + category of a preset opened from a shared link
 let cur = 0, dirty = false;
 
 const keyOf = p => p.factory ? 'f:' + p.slug : 'u:' + p.id;
-const bankList = b => b === 'C' ? mine : factory.filter(p => p.bank === b);
+const bankList = b => b === 'U' ? mine : b === 'F' ? [...factory, ...mine].filter(p => favs.has(keyOf(p))) : factory.filter(p => p.bank === b);
+const bankOf = p => p.factory ? p.bank : 'U';
+function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} saveSettingsSoon(); }
+function toggleFav() {
+  const p = presets[cur];
+  if (!p) return;
+  const k = keyOf(p), on = !favs.has(k);
+  on ? favs.add(k) : favs.delete(k);
+  saveFavs();
+  if (bank === 'F') { rebuildList(on ? k : null); if (!presets.length) dirty = false; }
+  render();
+  lcdMessage(on ? 'Added to favorites' : 'Removed from favorites');
+}
+$('btnFav').addEventListener('click', toggleFav);
 function rebuildList(keepKey) {
   mine.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   presets = bankList(bank);
@@ -1242,7 +1288,7 @@ BANKS.forEach(b => $('bank' + b).addEventListener('click', () => { setBank(b); p
 function applyPreset(p) {
   shared = null;
   loading = true;
-  const P = { ...DEFAULTS, ...p.params };
+  const P = OS_PARAMS.complete(p.params);
   const arpWas = chk('arpOn'), monoWas = chk('mono');
   PARAM_RANGES.forEach(id => { $(id).value = P[id]; $(id)._draw(); });
   PARAM_RADIOS.forEach(n => { const r = document.querySelector(`input[name="${n}"][value="${P[n]}"]`); if (r) r.checked = true; });
@@ -1277,20 +1323,24 @@ function lcdMessage(text) {
 function render() {
   const p = presets[cur], disp = $('display');
   const pad = n => String(n).padStart(2, '0');
-  $('pBank').textContent = bank === 'C' ? 'User C' : 'Factory ' + bank;
+  $('pBank').textContent = bank === 'U' ? 'User' : bank === 'F' ? 'Favorites' : 'Factory ' + bank;
+  const fav = !!(p && favs.has(keyOf(p)));
+  $('btnFav').textContent = fav ? '★ Favorite' : '☆ Favorite';
+  $('btnFav').setAttribute('aria-pressed', fav);
+  $('btnFav').disabled = !p;
   if (p) {
     $('pNum').textContent = pad(cur + 1) + '/' + pad(presets.length);
     $('pCat').textContent = shared ? shared.category : p.category;
-    $('pName').textContent = shared ? shared.name : p.name;
+    $('pName').textContent = (shared ? shared.name : p.name) + (fav && !shared ? ' ★' : '');
     $('pDirty').hidden = !dirty;
     disp.setAttribute('aria-label', `Preset ${p.name}${dirty ? ' (modified)' : ''}, ${p.category}, ${cur + 1} of ${presets.length}. Browse presets`);
   } else {
-    const empty = !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank C';
+    const empty = bank === 'F' ? 'No favorites yet' : !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank U';
     $('pNum').textContent = '00/00';
-    $('pCat').textContent = user ? 'Save as…' : '';
+    $('pCat').textContent = bank === 'F' ? 'Shift + F' : user ? 'Save as…' : '';
     $('pName').textContent = empty;
     $('pDirty').hidden = true;
-    disp.setAttribute('aria-label', `Bank C: ${empty}. Browse presets`);
+    disp.setAttribute('aria-label', `Bank ${bank}: ${empty}. Browse presets`);
   }
   const own = !!(p && !p.factory && user);
   $('btnSave').disabled = !cloudReady;
@@ -1369,7 +1419,53 @@ $('display').addEventListener('pointerleave', () => { overDisplay = false; armPe
 $('display').addEventListener('click', () => setBrowse(browse === 'hold' ? 'off' : 'hold'));
 $('display').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBrowse(browse === 'hold' ? 'off' : 'hold'); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && browse !== 'off' && !typing(e)) setBrowse('off'); });
-addEventListener('pointerdown', e => { if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray')) setBrowse('off'); });
+addEventListener('pointerdown', e => { if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray, #btnFav')) setBrowse('off'); });
+
+/* Find: search every bank by name or category */
+let findHits = [], findSel = 0;
+function findRender() {
+  const words = $('findText').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  findHits = [...factory, ...mine].filter(p => { const t = (p.name + ' ' + p.category + ' ' + bankOf(p)).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 200);
+  findSel = Math.max(0, Math.min(findSel, findHits.length - 1));
+  const ul = $('findList');
+  ul.textContent = '';
+  if (!findHits.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'No presets match.'; ul.appendChild(li); return; }
+  findHits.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = i === findSel ? 'sel' : '';
+    li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === findSel);
+    li.innerHTML = '<span class="fb"></span><span class="fn"></span><span class="fs"></span><span class="fc"></span>';
+    li.children[0].textContent = bankOf(p);
+    li.children[1].textContent = p.name;
+    li.children[2].textContent = favs.has(keyOf(p)) ? '★' : '';
+    li.children[3].textContent = p.category;
+    li.addEventListener('click', () => findLoad(i));
+    ul.appendChild(li);
+  });
+  const sel = ul.children[findSel]; if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function findLoad(i) {
+  const p = findHits[i];
+  if (!p) return;
+  enterBank(bank === 'F' && favs.has(keyOf(p)) ? 'F' : bankOf(p)); rebuildList(keyOf(p));
+  applyPreset(presets[cur]);
+  saveSettingsSoon();
+  $('findDlg').close();
+  peekList();
+}
+function openFind() { findSel = 0; $('findText').value = ''; findRender(); $('findDlg').showModal(); $('findText').focus(); }
+$('btnFind').addEventListener('click', openFind);
+$('findText').addEventListener('input', () => { findSel = 0; findRender(); });
+$('findText').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); findSel = Math.max(0, Math.min(findHits.length - 1, findSel + (e.key === 'ArrowDown' ? 1 : -1))); findRender(); }
+});
+$('findForm').addEventListener('submit', e => { e.preventDefault(); findLoad(findSel); });
+// Shift + F = favorite, / = find (not while typing or in a dialog)
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  if (e.key === 'F' && e.shiftKey) { e.preventDefault(); toggleFav(); }
+  else if (e.key === '/') { e.preventDefault(); openFind(); }
+});
 
 function holdRepeat(btn, d) {
   let t1 = null, t2 = null;
@@ -1407,7 +1503,7 @@ function saveSettingsSoon() {
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(() => {
     const p = presets[cur];
-    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume'), seq: seqState() })
+    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume'), seq: seqState(), favs: [...favs] })
       .catch(e => console.warn('Settings not saved:', e.message));
   }, 800);
 }
@@ -1429,8 +1525,9 @@ async function setUser(u) {
       if (s.octave) setOctave(s.octave);
       if (s.volume != null) { $('volume').value = s.volume; $('volume').dispatchEvent(new Event('input')); }
       if (s.seq && !Engine.seqPlaying && !seqFromLink) seqLoad(s.seq);   // a pattern opened from a link wins
+      if (Array.isArray(s.favs)) { s.favs.forEach(k => favs.add(k)); try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} }
       const fp = factory.find(p => keyOf(p) === s.lastPreset);
-      const b = fp ? fp.bank : s.lastPreset && s.lastPreset.startsWith('u:') ? 'C' : null;
+      const b = s.bank === 'F' && favs.has(s.lastPreset) ? 'F' : fp ? fp.bank : s.lastPreset && s.lastPreset.startsWith('u:') ? 'U' : null;
       if (b && !dirty) {
         const i = bankList(b).findIndex(p => keyOf(p) === s.lastPreset);
         if (i >= 0) { enterBank(b); rebuildList(); cur = i; applyPreset(presets[i]); }
@@ -1595,7 +1692,7 @@ $('saveForm').addEventListener('submit', async e => {
       const row = await Cloud.createPreset({ name, category, params: currentParams(), format: PRESET_FORMAT });
       const p = { ...row, factory: false };
       mine.push(p);
-      enterBank('C');
+      enterBank('U');
       rebuildList(keyOf(p));
       dirty = false;
     }

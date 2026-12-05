@@ -6,21 +6,19 @@
 <title>Orange Squeezer mini</title>
 <link rel="stylesheet" href="../shared/models.css?v=2">
 <style>
-  /* Look based on the Figma design "mini-synth" (skeuomorphic).
-     The device has a fixed size of 1020×878 (like the Figma frame) and is scaled to the window in JS. */
-  /* Inter (variable version, weights 100–900) from the repo: shared/vendor/inter, OFL license */
+  /* Orange Squeezer mini: the smallest model of the family. Same design language and the same controls as medium
+     and large (orange powder-coated body, black-framed sections, green LEDs, Inter), just fewer of them.
+     The device has a fixed size of 974×830 and is scaled to the window in JS. */
   @font-face {
     font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
     src: url(../shared/vendor/inter/InterVariable.woff2) format("woff2");
   }
   :root {
-    --body: #f36f33;        /* body */
-    --page: #e6e0d6;        /* page background (warm grey paper; was the Figma frame's pastel #f7d9cc) */
+    --body: #f37439;        /* body (measured Mini Synth orange with the powder finish) */
+    --page: #e6e0d6;        /* page background (warm grey paper) */
     --ink: #000;
-    --led: #00ff94;         /* green highlight (LED, slider fill, active waveform) */
-    --well: #181818;        /* recesses: slider tracks, display */
-    /* Outline of recesses in the body (from Figma): orange #F34E02 + white gradient 30%→10%,
-       lighter on the bottom edge, where the light falls */
+    --led: #00ff94;         /* green highlight (LED, value arcs, active buttons) */
+    --well: #181818;        /* recesses: tracks, display */
     --groove-edge: linear-gradient(to top, rgba(255,255,255,.3), rgba(255,255,255,.1)) border-box,
                    linear-gradient(#f34e02, #f34e02) border-box;
   }
@@ -34,54 +32,35 @@
     padding: 24px 16px; overflow-x: hidden;
   }
 
-  /* Page background: warm grey "paper" with soft light behind the synth (chosen 29.11.2026 from 6 CSS variants;
-     a photo background, e.g. a wooden table, made the graphic synth look fake) */
-  .device { box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 22px 44px -10px rgba(60,40,20,.35); }   /* the synth lies on a surface */
-
-  /* Scaling: the outer box has the scaled size, the inner one has the Figma size */
+  /* ---------- Device and body ---------- */
   .stage { position: relative; flex: none; }
   .device {
-    position: absolute; left: 0; top: 0; width: 1020px; height: 878px;
-    transform-origin: 0 0; border-radius: 12px; overflow: hidden;
+    position: absolute; left: 0; top: 0; width: 974px; height: 830px;
+    transform-origin: 0 0; border-radius: 12px 20px 10px 10px; overflow: hidden;
+    background: var(--body);
+    box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 22px 44px -10px rgba(60,40,20,.35);
     user-select: none; -webkit-user-select: none;
   }
   .abs { position: absolute; }
-  /* Underside / sides of the body (visible below the top panel and in the keyboard well): darker orange, because it's in shadow */
-  .cover-back { left: 0; top: 23px; width: 1020px; height: 855px; border-radius: 12px;
-    background: linear-gradient(#e2602a, #c24e1c); }
-  .cover { left: -7.24px; top: 0; width: 1054.4px; height: 887.2px; pointer-events: none; }
 
-  /* ---------- Top panel material: light, edge, texture ----------
-     The layers sit above the body graphic, below the controls. Light and texture in soft-light / overlay mode
-     change only brightness, so the orange stays the same color.
-     Shape matches the Figma panel (corner radii 12 / 20 / 10 px). The texture is an SVG filter in code
-     (data URI, works from file:// too), computed in sRGB: the default linearRGB gives lighter grain and washes out the color. Variant: data-finish attribute on #device (powder / soft / brushed / none). */
-  .finish { left: 0; top: 0; width: 1020px; height: 847px; border-radius: 12px 20px 10px 10px; pointer-events: none; overflow: hidden; }
+  /* Material: light, grain and edge (same layers as Mini Synth, powder coat) */
+  .finish { left: 0; top: 0; width: 974px; height: 830px; border-radius: inherit; pointer-events: none; overflow: hidden; }
   .finish > div { position: absolute; inset: 0; border-radius: inherit; }
-  /* Light from the top left: brighter there, darker in the bottom right corner. Middle = neutral grey #808080
-     (changes nothing in soft-light), otherwise the whole panel brightens and the orange turns pastel. */
   .finish-light { background: linear-gradient(160deg, #fff 0%, #808080 30%, #808080 62%, #000 100%); mix-blend-mode: soft-light; opacity: .3; }
-  .finish-grain { mix-blend-mode: overlay; opacity: 0; }
-  /* Panel edge: light bevel on top, shadow along the bottom edge */
+  .finish-grain { mix-blend-mode: overlay; opacity: .5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
   .finish-edge { box-shadow: inset 0 2px 0 rgba(255,255,255,.38), inset 2px 0 0 rgba(255,255,255,.12),
                              inset 0 -3px 5px rgba(0,0,0,.18), inset -2px 0 3px rgba(0,0,0,.08); }
 
-  /* Powder coat: fine, distinct grain */
-  [data-finish="powder"] .finish-grain { opacity: .5;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-  /* Soft-touch plastic: very fine, soft grain and gentler light */
-  [data-finish="soft"] .finish-grain { opacity: .28;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-  [data-finish="soft"] .finish-light { opacity: .22; }
-  /* Brushed aluminium (anodized): horizontal streaks */
-  [data-finish="brushed"] .finish-grain { opacity: .55;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='200'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  /* Keyboard well: the darker inside of the body under the keys and wheels */
+  .well { left: 20px; top: 455px; width: 934px; height: 348.4px; border-radius: 12px 12px 6px 6px;
+    background: linear-gradient(#e2602a, #c24e1c);
+    box-shadow: inset 0 7px 10px rgba(0,0,0,.32), inset 0 -1px 0 rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.3); }
 
   .logo { left: 20px; top: 12px; font-size: 32px; white-space: nowrap; letter-spacing: -0.01em; }
   .logo b { font-weight: 400; }
 
   /* ---------- Sections (3 px frame + black title bar) ---------- */
-  /* Sections slightly recessed into the panel: shadow from the top edge inward, light reflection below the bottom */
   .section { border: 3px solid #000; border-radius: 12px;
     box-shadow: inset 0 4px 8px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.35); }
   .section > h2 {
@@ -90,16 +69,19 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 12px; font-weight: 800; letter-spacing: 1.56px; text-transform: uppercase;
   }
-  /* Row: label | slider | value (positions from Figma, relative to the section interior) */
-  .row { position: absolute; width: 202px; height: 33.33px; }
-  .row .lbl { position: absolute; left: 0; top: 5px; white-space: nowrap; }
-  .row .val { position: absolute; right: 0; top: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .row .hs  { position: absolute; left: 77px; top: 0; }
+  .divider { position: absolute; top: 34px; bottom: 12px; width: 0; border-left: 2px solid rgba(0,0,0,.28); box-shadow: 1px 0 0 rgba(255,255,255,.25); }
+
+  /* A control cell: control + label */
+  .ctl { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .ctl.tl { align-items: flex-start; gap: 4px; }
+  .cl { font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .names { position: absolute; display: flex; gap: 4px; padding: 0 3px; font-size: 10px; font-weight: 700; }
+  .names span { text-align: center; }
 
   /* Hidden native controls: hold the state, provide keyboard support and accessibility */
   .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
 
-  /* ---------- Slider knob (Component 19): proportions in %, so it works in both sizes ---------- */
+  /* ---------- Fader knob (from Mini Synth's slider knob) ---------- */
   .knob { position: absolute; pointer-events: none; }
   .knob .body {
     position: absolute; left: 21.43%; right: 21.43%; top: 12%; bottom: 32%; border-radius: 56px;
@@ -107,37 +89,24 @@
     box-shadow: 20px 29px 10px rgba(0,0,0,.02), 13px 19px 9px rgba(0,0,0,.15), 7px 10px 8px rgba(0,0,0,.5),
                 3px 5px 6px rgba(0,0,0,.85), 1px 1px 3px rgba(0,0,0,.98);
   }
-  /* Cap: 1 px inner stroke, white gradient (98% → 0) at 30% opacity, light from above */
   .knob .cap {
     position: absolute; left: 21.43%; right: 21.43%; top: 12%; bottom: 40%; border-radius: 36px;
     border: 1px solid transparent;
     background: linear-gradient(160deg, #222 13%, #2e2e2e 100%) padding-box,
                 linear-gradient(to bottom, rgba(255,255,255,.29), rgba(255,255,255,0) 100%) border-box;
   }
-  /* LED: black → green gradient (Figma shows ~45–97% of it), 2 px outer stroke, green glow */
   .knob .led {
     position: absolute; left: 40.48%; right: 40.48%; top: 28%; bottom: 56%; border-radius: 36px;
     background: linear-gradient(95deg, rgb(0,115,67), rgb(0,247,144));
     box-shadow: 0 0 0 2px rgba(0,0,0,.15), 7px -4px 12px rgba(1,236,137,.48), inset 0 0 4px rgba(255,255,255,.4);
     transition: box-shadow .12s, filter .12s;
   }
-  /* Grabbed knob: slightly "pressed" (shorter shadow), LED glows brighter */
   .grab .knob { transform: translate(.5px, .5px); }
   .grab .knob .led { filter: brightness(1.25); box-shadow: 0 0 0 2px rgba(0,0,0,.15), 0 0 8px rgba(1,236,137,.8), 7px -4px 12px rgba(1,236,137,.6), inset 0 0 4px rgba(255,255,255,.5); }
 
-  /* ---------- Horizontal slider ("slider" component, 68×33) ---------- */
-  .hs { width: 68px; height: 33.33px; cursor: pointer; touch-action: none; }
-  /* The track is rotated 180° in Figma, so the inner shadow comes from below */
-  .hs .track, .hs .fill {
-    position: absolute; left: 10px; top: 9px; height: 8px; border-radius: 20px; border: 1px solid transparent;
-    box-shadow: inset 0 -12px 16px rgba(0,0,0,.25);
-  }
-  .hs .track { width: 58px; background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge); }
-  .hs .fill  { width: 0; background: linear-gradient(var(--led), var(--led)) padding-box, var(--groove-edge); }
-  .hs .knob  { left: 0; top: -1px; width: 28px; height: 33.33px; }
-
-  /* ---------- Vertical slider (Volume, Waveform; 42×108) ---------- */
+  /* ---------- Vertical fader (Volume, envelopes; 42×108) ---------- */
   .vs { position: absolute; width: 42px; height: 108px; cursor: pointer; touch-action: none; }
+  .ctl .vs { position: relative; }
   .vs .track {
     position: absolute; left: 11px; top: 12px; width: 20px; height: 96px; border-radius: 20px;
     border: 1px solid transparent;
@@ -148,53 +117,82 @@
     position: absolute; left: 15px; top: 17px; width: 12px; height: 86px; border-radius: 80px;
     background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.09);
   }
-  /* Green fill only inside the inner track (12 px slot with a 1 px stroke → 10 px inside):
-     from the bottom of the slot (y = 102) to the knob center */
   .vs .fill {
     position: absolute; left: 16px; bottom: 6px; width: 10px; height: 0; border-radius: 80px;
     background: var(--led);
     box-shadow: inset 0 6px 8px rgba(0,0,0,.25), 0 0 4px rgba(0,255,148,.35);
   }
   .vs .knob { left: 0; top: 0; width: 42px; height: 50px; }
+  .sr:focus-visible + .vs .track { outline: 2px solid #000; outline-offset: 2px; }
 
-  /* Focus: visible outline around the control */
-  .sr:focus-visible + .hs .track, .sr:focus-visible + .vs .track { outline: 2px solid #000; outline-offset: 2px; }
+  /* ---------- Rotary knob: value arc in a recessed ring, dark cap with a green pointer ----------
+     Drag up / down (Shift = fine), mouse wheel, double-click = default value.
+     Bipolar knobs (neutral middle) draw the arc from the top. */
+  .kn { position: relative; width: var(--d); height: var(--d); cursor: ns-resize; touch-action: none; }
+  .kn svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .kn .trk { fill: none; stroke: #161616; stroke-width: 12; stroke-linecap: round; }
+  .kn .rim { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 1.5; }
+  .kn .arc { fill: none; stroke: var(--led); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(0,255,148,.75)); }
+  .kn .cap { position: absolute; inset: 18%; border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, #3b3b3b 0%, #222 45%, #141414 100%);
+    box-shadow: 4px 6px 7px rgba(0,0,0,.45), 1px 2px 3px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.2), inset 0 -2px 3px rgba(0,0,0,.6); }
+  .kn .rot { position: absolute; inset: 18%; border-radius: 50%; }
+  .kn .rot i { position: absolute; left: 50%; top: 9%; width: max(2.5px, 9%); height: 34%; transform: translateX(-50%); border-radius: 3px;
+    background: linear-gradient(rgb(0,247,144), rgb(0,140,80)); box-shadow: 0 0 6px rgba(1,236,137,.7); }
+  .kn.grab .rot i, .kn:hover .rot i { filter: brightness(1.25); }
+  .sr:focus-visible + .kn .cap { outline: 2px solid #000; outline-offset: 4px; }
 
-  /* ---------- Waveform choice: 4 lit buttons with a waveform drawing (like banks A/B) ----------
-     4 states = a digital value, so buttons instead of a slider. Hidden radios hold the state
-     (keyboard arrows work), the button is a <label>. Icons are inline SVG with currentColor:
-     CSS masks with files don't work when the page is opened straight from disk (file://).
-     Rows aligned to the section grid: buttons at rows 2–3, labels in row 4. */
-  .wave .wtray { position: absolute; left: 0; top: 30px; }
-  .wave .kbtn { width: 46px; height: 40px; }
-  .wave .kbtn svg { overflow: visible; }
-  .wave input:focus-visible + .kbtn { outline: 2px solid #000; outline-offset: 2px; }
-  .wave .wnames { position: absolute; left: 0; top: 87px; width: 202px; padding: 0 3px; display: flex; gap: 4px; font-size: 11px; }
-  .wave .wnames span { width: 46px; text-align: center; white-space: nowrap; }
+  /* ---------- Lit buttons (trays like on drum machines) ---------- */
+  .tray { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: #111;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.22); }
+  .kbtn { width: 34px; height: 22px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #cfcfcf; font: 800 12px/1 Inter, "Helvetica Neue", Arial, sans-serif; white-space: nowrap;
+    background: linear-gradient(#3b3b3b, #232323);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6);
+    transition: background .1s, box-shadow .1s, color .1s; }
+  .kbtn.sm { font-size: 10px; letter-spacing: .02em; }
+  .kbtn.mini { width: 40px; height: 16px; font-size: 9px; border-radius: 4px; }
+  .kbtn svg { display: block; overflow: visible; }
+  .kbtn:active, .kbtn.press { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.45); }
+  .kbtn.on, .kbtn.press, input:checked + .kbtn { color: #03190e;
+    background: linear-gradient(rgb(60,255,170), rgb(0,190,110));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.25), 0 0 10px rgba(1,236,137,.65); }
+  .kbtn:focus-visible, input:focus-visible + .kbtn { outline: 2px solid #000; outline-offset: 2px; }
+  .kbtn:disabled { cursor: default; color: #5a5a5a; transform: none; }
 
-  /* ---------- Display (oscilloscope) ---------- */
+  /* ---------- Slide switch (two states that are settings: Poly / Mono, 12 / 24 dB) ---------- */
+  .sw { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px; font-weight: 700; }
+  .sw-track { position: relative; width: 38px; height: 20px; border-radius: 10px; background: #111;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.22); }
+  .sw-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: linear-gradient(#444, #222); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.7); transition: left .12s; }
+  .sw-knob::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #3a3a3a; transition: background .12s, box-shadow .12s; }
+  .sw input:checked + .sw-track .sw-knob { left: 20px; }
+  .sw input:checked + .sw-track .sw-knob::after { background: var(--led); box-shadow: 0 0 6px rgba(0,255,148,.85); }
+  .sw input:focus-visible + .sw-track { outline: 2px solid #000; outline-offset: 2px; }
+  .sw.stack { flex-direction: column; gap: 4px; }
+  .sw-words { display: flex; gap: 8px; font-size: 10px; }
+
+  /* ---------- Display ---------- */
   .display {
-    left: 174.33px; top: 65px; width: 329.67px; height: 104px; cursor: pointer; outline: none; border-radius: 20px; overflow: hidden;
+    left: 174.33px; top: 65px; width: 329.67px; height: 120px; cursor: pointer; outline: none; border-radius: 20px; overflow: hidden;
     border: 1px solid transparent;
     background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge);
     box-shadow: inset 0 -12px 16px rgba(0,0,0,.25);
   }
   .display canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* Display text: like the oscilloscope, green "glowing" characters. The waveform takes the bottom half. */
-  .lcd { position: absolute; left: 14px; right: 14px; top: 11px; color: var(--led); text-shadow: 0 0 6px rgba(0,255,148,.55); pointer-events: none; }
+  .lcd { position: absolute; left: 14px; right: 14px; top: 11px; bottom: 8px; color: var(--led); text-shadow: 0 0 6px rgba(0,255,148,.55); pointer-events: none; }
   .lcd-top { display: flex; gap: 8px; height: 12px; font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; white-space: nowrap; }
   .lcd-top span { opacity: .7; }
   .lcd-top #pCat { margin-left: auto; }
   .lcd-top #pMsg { display: none; opacity: 1; }
   .lcd-top.msg span { display: none; }
   .lcd-top.msg #pMsg { display: inline; }
-  .lcd-name { margin-top: 7px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lcd-name { margin-top: 7px; padding-right: 18px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lcd-name #pDirty { opacity: .8; }
-  .lcd-name { padding-right: 18px; }
-  /* Display = preset list button: ▾ arrow in the name row, brighter on hover */
-  .lcd-caret { position: absolute; right: 0; top: 19px; font-size: 11px; opacity: .55; transition: opacity .15s, transform .15s; }
+  .lcd-caret { position: absolute; right: 0; top: 19px; font-size: 11px; opacity: .55; transition: opacity .15s; }
   .display:hover .lcd-caret { opacity: 1; }
-  /* Browse mode (click the display): a list of 5 presets instead of the name and waveform, the current one in inverted colors like on an LCD */
   .display.browse canvas, .display.browse .lcd-name, .display.browse .lcd-caret { visibility: hidden; }
   .lcd-list { display: none; position: absolute; left: 0; right: 0; top: 16px; padding-right: 8px; pointer-events: auto; }
   .display.browse .lcd-list { display: block; }
@@ -208,71 +206,72 @@
   .lcd-row.cur .n, .lcd-row.cur .c { opacity: .75; }
   .lcd-row.empty { cursor: default; opacity: .75; }
   .lcd-row.empty:hover { background: none; }
-  /* Scrollbar on the right: where we are in the list */
-  .lcd-scroll { position: absolute; right: 0; top: 0; width: 2px; height: 70px; border-radius: 1px; background: rgba(0,255,148,.15); }
+  .lcd-scroll { position: absolute; right: 0; top: 0; width: 2px; border-radius: 1px; background: rgba(0,255,148,.15); }
   .lcd-scroll i { position: absolute; left: 0; width: 2px; border-radius: 1px; background: var(--led); }
   .display:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  /* Parameter readout: turning any control shows its name and value for a moment (like hardware synths) */
+  .lcd-param { display: none; position: absolute; left: 0; right: 0; top: 0; }
+  .display.param .lcd-param { display: block; }
+  .display.param .lcd-top, .display.param .lcd-name, .display.param .lcd-caret, .display.param .lcd-list { visibility: hidden; }
+  .lp-lbl { height: 12px; font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; opacity: .75; white-space: nowrap; }
+  .lp-val { margin-top: 5px; font-size: 22px; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lp-bar { position: relative; margin-top: 8px; height: 3px; border-radius: 2px; background: rgba(0,255,148,.15); }
+  .lp-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--led); }
 
+  .bank-tray { left: 174.33px; top: 205px; gap: 2px; }
+  .bank-tray .kbtn { width: 21px; }
+  .bank-lbl { left: 253.33px; top: 213px; }
+  .arrow-tray { right: 470px; top: 205px; }   /* right edge = right edge of the display (504) */
+  .pre-lbl { right: 558px; top: 213px; }
 
-  /* ---------- Lit buttons (banks A/B, preset arrows) ---------- */
-  /* Dark "tray" like on drum machines, beveled keys; the active one glows green like the LEDs */
-  .tray { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: #111;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.22); }
-  .kbtn { width: 34px; height: 22px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    color: #cfcfcf; font: 800 12px/1 Inter, "Helvetica Neue", Arial, sans-serif;
-    background: linear-gradient(#3b3b3b, #232323);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6);
-    transition: background .1s, box-shadow .1s, color .1s; }
-  .kbtn svg { display: block; }
-  .kbtn:active, .kbtn.press { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.45); }
-  .kbtn.on, .kbtn.press, input:checked + .kbtn { color: #03190e;
-    background: linear-gradient(rgb(60,255,170), rgb(0,190,110));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.25), 0 0 10px rgba(1,236,137,.65); }
-  .kbtn:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
-  .kbtn:disabled { cursor: default; color: #5a5a5a; transform: none; }
-  .bank-tray { left: 174.33px; top: 186px; }
-  .bank-lbl { left: 262.33px; top: 194px; }
-  .arrow-tray { right: 516px; top: 186px; }   /* right edge = right edge of the display (504) */
-  .pre-lbl { right: 604px; top: 194px; }
-
-
-  /* ---------- Octave: vertical column ▲ / digits 7–1 / ▼ between Volume and the display ----------
-     The Volume / display / bank / preset zone = global settings, not saved in a preset (like the octave);
-     sections in black frames are sound parameters saved in a preset, so the octave doesn't belong there.
-     Vertical, because octave means up/down (arrows ↑ ↓). The active digit glows green, click = jump. */
-  /* Top left zone: Volume from the left section edge (20), Preset up to the right edge of Oscillator (504),
-     equal gaps of ~33.7 px between columns (Volume, Octave, display, Preset); bottoms aligned to the bottom of ADSR / LFO (214). */
+  /* ---------- Octave column ---------- */
   .oct-lbl { left: 119.67px; top: 65px; transform: translateX(-50%); }
-  .oct-tray { left: 102.67px; top: 80px; flex-direction: column-reverse; align-items: center; }
+  .oct-tray { left: 102.67px; top: 85px; flex-direction: column-reverse; align-items: center; }
   .oct-tray .kbtn { width: 28px; height: 18px; }
   .oct-leds { display: flex; flex-direction: column-reverse; }
-  .oct-led { width: 28px; height: 12px; padding: 0; border: 0; background: none; cursor: pointer;
-    font: 800 11px/12px Inter, "Helvetica Neue", Arial, sans-serif; color: #4a4a4a; text-align: center;
+  .oct-led { width: 28px; height: 14px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 800 11px/14px Inter, "Helvetica Neue", Arial, sans-serif; color: #4a4a4a; text-align: center;
     transition: color .1s, text-shadow .1s; }
   .oct-led:hover { color: #7a7a7a; }
   .oct-led.on { color: var(--led); text-shadow: 0 0 6px rgba(0,255,148,.75); }
   .oct-led:focus-visible { outline: 2px solid var(--led); outline-offset: -2px; border-radius: 3px; }
 
-  /* ---------- Keyboard ---------- */
-  .keybed { left: 20px; top: 432px; width: 980px; height: 388.24px; background: #1d1d1d; border-radius: 6.26px; touch-action: none; }
+  /* ---------- Pitch and mod wheels (left of the keys) ---------- */
+  .wheelbox { left: 20px; top: 478px; width: 100px; height: 325.4px; background: #1d1d1d; border-radius: 6.26px; }
+  .wheel { position: absolute; top: 52px; width: 30px; height: 190px; border-radius: 6px; cursor: ns-resize; touch-action: none;
+    background: #090909; box-shadow: inset 0 2px 6px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.08); }
+  .wh-drum { position: absolute; inset: 4px 3px; border-radius: 4px; overflow: hidden; background: #262626; }
+  .wh-ribs { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #3c3c3c 0 2px, #1c1c1c 2px 6px); }
+  .wh-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,0) 32%, rgba(255,255,255,.07) 50%, rgba(0,0,0,0) 68%, rgba(0,0,0,.85)); }
+  .wh-mark { position: absolute; left: 2px; right: 2px; height: 4px; margin-top: -2px; border-radius: 2px;
+    background: var(--led); box-shadow: 0 0 6px rgba(0,255,148,.75); }
+  .wheel.grab .wh-mark { filter: brightness(1.25); }
+  .wh-tick { position: absolute; width: 6px; height: 2px; background: #5a5a5a; border-radius: 1px; }
+  .wh-lbl { position: absolute; top: 254px; width: 46px; text-align: center; color: #8c8c8c; font-size: 11px; }
+  .sr:focus-visible + .wheel { outline: 2px solid var(--led); outline-offset: 2px; }
+
+  /* ---------- Keyboard (Mini Synth keys, 17 of them, scaled to fit) ---------- */
+  .keybed { left: 132px; top: 478px; width: 979.99px; height: 388.24px; transform: scale(.83806); transform-origin: 0 0;
+    background: #1d1d1d; border-radius: 6.26px; touch-action: none; }
   .key { position: absolute; cursor: pointer; }
   .key img { position: absolute; pointer-events: none; display: block; max-width: none; }
   .key.white { top: 6.26px; width: 93.93px; height: 375.72px; z-index: 1; }
   .key.white img { left: -16.44px; top: -14.88px; width: 353.02px; height: 675.01px; }
-  .key.white::after {        /* highlight of a pressed key */
+  .key.white::after {
     content: ""; position: absolute; inset: 0; border-radius: 4px; pointer-events: none;
     background: linear-gradient(to bottom, rgba(0,255,148,0) 55%, rgba(0,255,148,.55));
     opacity: 0; transition: opacity .06s;
   }
-  .key.white.on img { transform: translateY(2px); }
-  .key.white.on::after { opacity: 1; }
-
+  .key.white.on img, .key.white.arp img { transform: translateY(2px); }
+  /* The top C has no black key on its right, but the key graphic (C shape) has a notch there: fill it */
+  .key.white .patch { position: absolute; left: 60px; top: 0; width: 33.93px; height: 254px; border-radius: 0 6px 0 0; pointer-events: none;
+    background: linear-gradient(90deg, #dee3e6, #dbe4ea 70%, #c9d2d8); box-shadow: inset -2px 0 2px rgba(0,0,0,.08); }
+  .key.white.on .patch, .key.white.arp .patch { transform: translateY(2px); }
+  .key.white.on::after, .key.white.arp::after { opacity: 1; }
   .key.black {
     top: 0; width: 59.49px; height: 247.35px; z-index: 2; border-radius: 3.13px; overflow: hidden;
-    filter: drop-shadow(97px 142px 24px rgba(0,0,0,.01)) drop-shadow(62px 91px 22px rgba(0,0,0,.06))
-            drop-shadow(35px 51px 19px rgba(0,0,0,.19)) drop-shadow(16px 23px 14px rgba(0,0,0,.32))
-            drop-shadow(4px 5.5px 7.4px rgba(0,0,0,.37));
+    filter: drop-shadow(62px 91px 22px rgba(0,0,0,.06)) drop-shadow(35px 51px 19px rgba(0,0,0,.19))
+            drop-shadow(16px 23px 14px rgba(0,0,0,.32)) drop-shadow(4px 5.5px 7.4px rgba(0,0,0,.37));
   }
   .key.black .base { position: absolute; left: 0; top: 0; right: .49px; bottom: .35px; background: linear-gradient(to bottom, #4c4c4c 89.6%, #2e2e2e); }
   .key.black .bl { left: 0; top: 1.1px; width: 12.52px; height: 249.37px; }
@@ -284,22 +283,20 @@
   }
   .key.black .mul { position: absolute; left: 0; top: 0; width: 62.62px; height: 250.48px; background: #898989; mix-blend-mode: multiply; }
   .key.black .glow { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,255,148,0) 50%, rgba(0,255,148,.45)); opacity: 0; transition: opacity .06s; }
-  .key.black.on { transform: translateY(2px); }
-  .key.black.on .glow { opacity: 1; }
-
-  /* Computer keyboard letters, "embossed" in the key (light reflection below / dark above) */
+  .key.black.on, .key.black.arp { transform: translateY(2px); }
+  .key.black.on .glow, .key.black.arp .glow { opacity: 1; }
   .key .cap-lbl { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
   .key.white .cap-lbl { bottom: 62px; color: #9aa0aa; text-shadow: 0 1px 0 rgba(255,255,255,.9), 0 -1px 0 rgba(0,0,0,.08); }
   .key.white.on .cap-lbl { transform: translateY(2px); color: #6f8a7e; }
   .key.black .cap-lbl { top: 196px; left: 12px; right: 10px; font-size: 12px; color: rgba(255,255,255,.42); text-shadow: 0 -1px 0 rgba(0,0,0,.7); }
 
-  /* ---------- Hint below the device (not part of the Figma design) ---------- */
-  .hint { margin: 18px 0 0; max-width: 1020px; width: 100%; color: rgba(0,0,0,.6); font-weight: 500; font-size: 13px; line-height: 1.6; text-align: center; }
+  /* ---------- Hint below the device ---------- */
+  .hint { margin: 18px 0 0; max-width: 974px; width: 100%; color: rgba(0,0,0,.6); font-weight: 500; font-size: 13px; line-height: 1.6; text-align: center; }
   kbd { font: inherit; font-weight: 700; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.15); border-radius: 4px; padding: 0 5px; }
 
-  /* ---------- "Non-synth" elements (account, saving): flat and minimal, not skeuomorphic ---------- */
+  /* ---------- "Non-synth" elements (account, saving): flat and minimal ---------- */
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap;
-    width: 100%; max-width: 1020px; margin: 0 0 14px; font: 500 13px/1.2 Inter, "Helvetica Neue", Arial, sans-serif; }
+    width: 100%; max-width: 974px; margin: 0 0 14px; font: 500 13px/1.2 Inter, "Helvetica Neue", Arial, sans-serif; }
   .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .bar-status { color: rgba(0,0,0,.6); margin-right: 4px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,.14); background: rgba(255,255,255,.65);
@@ -317,6 +314,17 @@
   .dlg { border: 0; border-radius: 12px; padding: 24px; width: min(380px, calc(100vw - 32px)); color: #111;
     font: 400 14px/1.45 Inter, "Helvetica Neue", Arial, sans-serif;
     box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 40px rgba(0,0,0,.2); }
+  /* Find dialog: search all presets */
+  .find-dlg { width: min(460px, calc(100vw - 32px)); }
+  .find-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: 340px; overflow: auto; border: 1px solid #e4e4e7; border-radius: 8px; }
+  .find-list li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; border-top: 1px solid #f4f4f5; }
+  .find-list li:first-child { border-top: 0; }
+  .find-list li:hover, .find-list li.sel { background: #f4f4f5; }
+  .find-list .fb { width: 24px; font-weight: 700; color: #888; font-size: 11px; }
+  .find-list .fn { flex: 1; }
+  .find-list .fc { color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .find-list .fs { color: #d97706; }
+  .find-list .none { cursor: default; color: #888; }
   .dlg::backdrop { background: rgba(0,0,0,.35); }
   .dlg h3 { margin: 0 0 4px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
   .dlg .muted { margin: 0 0 16px; color: #666; font-size: 13px; }
@@ -330,7 +338,7 @@
   .dlg .err { min-height: 18px; margin: 10px 0 0; color: #dc2626; font-size: 13px; }
   .dlg .err.ok { color: #15803d; }
   .dlg .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-  .dlg [hidden] { display: none !important; }   /* label / .seg set display, which would beat the hidden attribute */
+  .dlg [hidden] { display: none !important; }
   .dlg input[readonly] { background: #f4f4f5; color: #555; }
   .dlg .aux { display: flex; justify-content: flex-end; margin-top: 8px; }
   .linkbtn { padding: 0; border: 0; background: none; color: #555; font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -348,6 +356,8 @@
     <button class="btn ghost" id="btnRename" type="button">Rename</button>
     <button class="btn ghost" id="btnDelete" type="button">Delete</button>
     <button class="btn ghost" id="btnShare" type="button" title="Copy a link to this sound">Share</button>
+    <button class="btn ghost" id="btnFav" type="button" title="Add to favorites (Shift + F)" aria-pressed="false">☆ Favorite</button>
+    <button class="btn ghost" id="btnFind" type="button" title="Find a preset by name or category (/)">Find…</button>
   </div>
   <div class="bar-group" id="acctGroup">
     <span class="bar-status" id="acctStatus"></span>
@@ -356,32 +366,31 @@
 </header>
 
 <div class="stage" id="stage">
-<div class="device" id="device" data-finish="powder">
-  <div class="abs cover-back"></div>
-  <img class="abs cover" src="../shared/assets/cover.svg" alt="">
+<div class="device" id="device">
+  <div class="abs well"></div>
   <div class="abs finish" aria-hidden="true"><div class="finish-light"></div><div class="finish-grain"></div><div class="finish-edge"></div></div>
 
   <div class="abs logo">orange squeezer <b>mini</b></div>
 
-  <!-- ===== Volume (vertical slider) ===== -->
-  <div class="abs" style="left:20px; top:65px; width:45px; height:149px">
+  <!-- ===== Global zone (not saved in a preset): Volume, Octave, display, banks, preset arrows ===== -->
+  <div class="abs" style="left:20px; top:65px; width:45px; height:168px">
     <div class="abs" style="left:22.5px; top:0; transform:translateX(-50%)">Volume</div>
-    <input class="sr" type="range" id="volume" min="0" max="1" step="0.01" value="0.6" aria-label="Volume">
-    <div class="vs" data-for="volume" style="left:1px; top:19px">
+    <input class="sr" type="range" id="volume" min="0" max="1" step="0.01" value="0.6" data-label="Volume" aria-label="Volume">
+    <div class="vs" data-for="volume" style="left:1px; top:24px">
       <div class="track"></div><div class="slot"></div><div class="fill"></div>
       <div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>
     </div>
-    <output class="abs" for="volume" style="left:22px; top:137px; transform:translateX(-50%); white-space:nowrap"></output>
+    <output class="abs" for="volume" style="left:22px; top:156px; transform:translateX(-50%); white-space:nowrap"></output>
   </div>
 
-  <!-- ===== Display: oscilloscope ===== -->
   <div class="abs display" id="display" tabindex="0" role="button" aria-expanded="false">
-    <canvas id="scope" width="659" height="208"></canvas>
+    <canvas id="scope" width="659" height="240"></canvas>
     <div class="lcd" aria-live="polite">
-      <div class="lcd-top" id="lcdTop"><span id="pBank">Factory</span><span id="pNum">01/01</span><span id="pCat"></span><span id="pMsg"></span></div>
+      <div class="lcd-top" id="lcdTop"><span id="pBank">Factory A</span><span id="pNum">01/01</span><span id="pCat"></span><span id="pMsg"></span></div>
       <div class="lcd-name"><span id="pName">Init</span><span id="pDirty" hidden> *</span></div>
       <span class="lcd-caret" aria-hidden="true">▾</span>
       <div class="lcd-list" id="lcdList" role="listbox" aria-label="Presets"></div>
+      <div class="lcd-param" aria-hidden="true"><div class="lp-lbl" id="lpLbl"></div><div class="lp-val" id="lpVal"></div><div class="lp-bar"><i id="lpBar"></i></div></div>
     </div>
   </div>
 
@@ -391,14 +400,14 @@
     <button class="kbtn" id="nextPreset" type="button" aria-label="Next preset"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1L7.5 5L1 9Z" fill="currentColor"/></svg></button>
   </div>
 
-  <!-- ===== Preset banks: A = factory, B = mine (mutually exclusive) ===== -->
+  <!-- Banks: A = factory (A = mini sounds, B C = medium, D E = large; each model lists its own tier and the smaller ones), U = yours, ★ = favorites -->
   <div class="abs tray bank-tray" role="group" aria-label="Preset bank">
-    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" aria-label="Bank A: factory presets">A</button>
-    <button class="kbtn" id="bankB" type="button" aria-pressed="false" aria-label="Bank B: user presets">B</button>
+    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" title="Factory A: mini sounds" aria-label="Bank A: mini factory presets">A</button>
+    <button class="kbtn" id="bankU" type="button" aria-pressed="false" title="Your presets" aria-label="Bank U: your presets">U</button>
+    <button class="kbtn" id="bankF" type="button" aria-pressed="false" title="Favorites (Shift + F marks the current preset)" aria-label="Favorites">★</button>
   </div>
   <div class="abs bank-lbl">Bank</div>
 
-  <!-- ===== Octave ===== -->
   <div class="abs oct-lbl">Octave</div>
   <div class="abs tray oct-tray" role="group" aria-label="Octave">
     <button class="kbtn" id="octDown" type="button" aria-label="Octave down"><svg width="10" height="9" viewBox="0 0 10 9" aria-hidden="true"><path d="M1 1.5L9 1.5L5 8Z" fill="currentColor"/></svg></button>
@@ -406,95 +415,31 @@
     <button class="kbtn" id="octUp" type="button" aria-label="Octave up"><svg width="10" height="9" viewBox="0 0 10 9" aria-hidden="true"><path d="M1 7.5L9 7.5L5 1Z" fill="currentColor"/></svg></button>
   </div>
 
-  <!-- ===== ADSR Envelope ===== -->
-  <div class="abs section" style="left:516px; top:65px; width:236px; height:149px">
-    <h2>ADSR Envelope</h2>
-    <div class="row" style="left:14px; top:29px"><span class="lbl">Attack</span>
-      <input class="sr" type="range" id="attack" min="0.005" max="2" step="0.005" value="0.02" aria-label="Attack"><div class="hs" data-for="attack"></div><output class="val" for="attack"></output></div>
-    <div class="row" style="left:14px; top:55px"><span class="lbl">Decay</span>
-      <input class="sr" type="range" id="decay" min="0.01" max="2" step="0.01" value="0.25" aria-label="Decay"><div class="hs" data-for="decay"></div><output class="val" for="decay"></output></div>
-    <div class="row" style="left:14px; top:81px"><span class="lbl">Sustain</span>
-      <input class="sr" type="range" id="sustain" min="0" max="1" step="0.01" value="0.6" aria-label="Sustain"><div class="hs" data-for="sustain"></div><output class="val" for="sustain"></output></div>
-    <div class="row" style="left:14px; top:107px"><span class="lbl">Release</span>
-      <input class="sr" type="range" id="release" min="0.02" max="3" step="0.01" value="0.4" aria-label="Release"><div class="hs" data-for="release"></div><output class="val" for="release"></output></div>
+  <!-- ===== Sound sections (saved in a preset); controls are built in JS from a short description ===== -->
+  <div class="abs section" id="secOsc" style="left:516px; top:65px; width:438px; height:168px"><h2>Oscillators · Voice</h2></div>
+  <div class="abs section" id="secAmp" style="left:20px; top:253px; width:200px; height:190px"><h2>Amp Envelope</h2></div>
+  <div class="abs section" id="secFilter" style="left:232px; top:253px; width:190px; height:190px"><h2>Filter</h2></div>
+  <div class="abs section" id="secLfo" style="left:434px; top:253px; width:170px; height:190px"><h2>LFO → Cutoff</h2></div>
+  <div class="abs section" id="secFx" style="left:616px; top:253px; width:338px; height:190px"><h2>Delay</h2></div>
+
+  <!-- ===== Wheels + keyboard ===== -->
+  <div class="abs wheelbox" id="wheels">
+    <input class="sr" type="range" id="bend" min="-1" max="1" step="0.001" value="0" data-label="Pitch bend" aria-label="Pitch bend wheel">
+    <div class="wheel" data-for="bend" style="left:14px"></div>
+    <input class="sr" type="range" id="modw" min="0" max="1" step="0.001" value="0" data-label="Mod wheel" aria-label="Modulation wheel (adds LFO depth)">
+    <div class="wheel" data-for="modw" style="left:56px"></div>
+    <i class="wh-tick" style="left:5px; top:145px"></i><i class="wh-tick" style="left:89px; top:145px; display:none"></i>
+    <span class="wh-lbl" style="left:6px">Pitch</span><span class="wh-lbl" style="left:48px">Mod</span>
   </div>
-
-  <!-- ===== LFO → Cutoff ===== -->
-  <div class="abs section" style="left:764px; top:65px; width:236px; height:149px">
-    <h2>LFO → Cutoff · Voice</h2>
-    <div class="row" style="left:14px; top:29px"><span class="lbl">LFO Rate</span>
-      <input class="sr" type="range" id="lfoRate" min="0.1" max="12" step="0.1" value="4" aria-label="LFO rate"><div class="hs" data-for="lfoRate"></div><output class="val" for="lfoRate"></output></div>
-    <div class="row" style="left:14px; top:55px"><span class="lbl">LFO Depth</span>
-      <input class="sr" type="range" id="lfoDepth" min="0" max="2400" step="10" value="0" aria-label="LFO depth"><div class="hs" data-for="lfoDepth"></div><output class="val" for="lfoDepth"></output></div>
-    <div class="row" style="left:14px; top:81px"><span class="lbl">Glide</span>
-      <input class="sr" type="range" id="glide" min="0" max="1" step="0.01" value="0" aria-label="Glide time"><div class="hs" data-for="glide"></div><output class="val" for="glide"></output></div>
-    <div class="row" style="left:14px; top:107px"><span class="lbl">Mode</span>
-      <input class="sr" type="range" id="mono" min="0" max="1" step="1" value="0" aria-label="Voice mode: poly or mono"><div class="hs" data-for="mono"></div><output class="val" for="mono"></output></div>
-  </div>
-
-  <!-- ===== Oscillator ===== -->
-  <div class="abs section" style="left:20px; top:237px; width:484px; height:149px">
-    <h2>Oscillator</h2>
-
-    <!-- Waveform: 4 radios (state) + lit buttons with a waveform drawing -->
-    <div class="wave abs" role="radiogroup" aria-label="Waveform" style="left:14px; top:25px; width:210px; height:110px">
-      <span class="abs" style="left:0; top:9px">Waveform</span>
-      <div class="tray wtray">
-        <input class="sr" type="radio" name="wave" id="w-square" value="square">
-        <label class="kbtn" for="w-square" title="Square"><svg width="24" height="10" viewBox="0 0 24 10" fill="none" aria-hidden="true"><path d="M1 9V1H7V9H13V1H19V9H23" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
-        <input class="sr" type="radio" name="wave" id="w-saw" value="sawtooth" checked>
-        <label class="kbtn" for="w-saw" title="Sawtooth"><svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true"><path d="M1 9L10 1V9L19 1V9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
-        <input class="sr" type="radio" name="wave" id="w-sine" value="sine">
-        <label class="kbtn" for="w-sine" title="Sine"><svg width="24" height="12.5" viewBox="0 0 24 12.5" fill="none" aria-hidden="true"><path d="M1 6.25C4 -0.75 8 -0.75 12 6.25C16 13.25 20 13.25 23 6.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
-        <input class="sr" type="radio" name="wave" id="w-triangle" value="triangle">
-        <label class="kbtn" for="w-triangle" title="Triangle"><svg width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true"><path d="M1 5.5L6 1L12 10L18 1L23 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
-      </div>
-      <div class="wnames" aria-hidden="true"><span>Square</span><span>Saw</span><span>Sine</span><span>Triangle</span></div>
-    </div>
-
-    <div class="row" style="left:262px; top:29px"><span class="lbl">Detune</span>
-      <input class="sr" type="range" id="detune" min="0" max="30" step="1" value="8" aria-label="Detune"><div class="hs" data-for="detune"></div><output class="val" for="detune"></output></div>
-    <div class="row" style="left:262px; top:55px"><span class="lbl">Sub (−1 oct)</span>
-      <input class="sr" type="range" id="sub" min="0" max="1" step="0.01" value="0.3" aria-label="Sub oscillator level"><div class="hs" data-for="sub"></div><output class="val" for="sub"></output></div>
-    <div class="row" style="left:262px; top:81px"><span class="lbl">Osc 2 Pitch</span>
-      <input class="sr" type="range" id="osc2" min="-12" max="24" step="1" value="0" aria-label="Oscillator 2 interval in semitones"><div class="hs" data-for="osc2"></div><output class="val" for="osc2"></output></div>
-    <div class="row" style="left:262px; top:107px"><span class="lbl">Noise</span>
-      <input class="sr" type="range" id="noise" min="0" max="1" step="0.01" value="0" aria-label="Noise level"><div class="hs" data-for="noise"></div><output class="val" for="noise"></output></div>
-  </div>
-
-  <!-- ===== Filter ===== -->
-  <div class="abs section" style="left:516px; top:237px; width:236px; height:149px">
-    <h2>Filter (Low-pass)</h2>
-    <div class="row" style="left:14px; top:29px"><span class="lbl">Cutoff</span>
-      <input class="sr" type="range" id="cutoff" min="60" max="12000" step="1" value="2400" aria-label="Cutoff"><div class="hs" data-for="cutoff"></div><output class="val" for="cutoff"></output></div>
-    <div class="row" style="left:14px; top:55px"><span class="lbl">Resonance</span>
-      <input class="sr" type="range" id="reso" min="0.1" max="20" step="0.1" value="3" aria-label="Resonance"><div class="hs" data-for="reso"></div><output class="val" for="reso"></output></div>
-    <div class="row" style="left:14px; top:81px"><span class="lbl">Env Amount</span>
-      <input class="sr" type="range" id="fenv" min="0" max="6000" step="50" value="0" aria-label="Filter envelope amount"><div class="hs" data-for="fenv"></div><output class="val" for="fenv"></output></div>
-    <div class="row" style="left:14px; top:107px"><span class="lbl">Env Decay</span>
-      <input class="sr" type="range" id="fdecay" min="0.01" max="2" step="0.01" value="0.3" aria-label="Filter envelope decay"><div class="hs" data-for="fdecay"></div><output class="val" for="fdecay"></output></div>
-  </div>
-
-  <!-- ===== Delay ===== -->
-  <div class="abs section" style="left:765px; top:237px; width:235px; height:149px">
-    <h2 style="background:rgba(0,0,0,.9)">Delay</h2>
-    <div class="row" style="left:14px; top:29px"><span class="lbl">Time</span>
-      <input class="sr" type="range" id="delayTime" min="0.05" max="1" step="0.01" value="0.3" aria-label="Delay time"><div class="hs" data-for="delayTime"></div><output class="val" for="delayTime"></output></div>
-    <div class="row" style="left:14px; top:55px"><span class="lbl">Feedback</span>
-      <input class="sr" type="range" id="feedback" min="0" max="0.9" step="0.01" value="0.35" aria-label="Delay feedback"><div class="hs" data-for="feedback"></div><output class="val" for="feedback"></output></div>
-    <div class="row" style="left:14px; top:81px"><span class="lbl">Mix</span>
-      <input class="sr" type="range" id="mix" min="0" max="1" step="0.01" value="0.25" aria-label="Delay mix"><div class="hs" data-for="mix"></div><output class="val" for="mix"></output></div>
-  </div>
-
-  <!-- ===== Keyboard (keys built in JS) ===== -->
   <div class="abs keybed" id="keys"></div>
 </div>
 </div>
 
 <p class="hint">
-  Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P ;</kbd>.
+  Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P ;</kbd> (lower on the key = louder).
   Octave: <kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>Z</kbd> <kbd>X</kbd>).
-  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display. Click the display to keep the list open (<kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Esc</kbd> closes).
+  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open. Bank A = factory, U = yours, ★ = favorites (<kbd>Shift</kbd> + <kbd>F</kbd> marks one); <kbd>/</kbd> = find.
+  Knobs: drag up / down (<kbd>Shift</kbd> = fine), scroll, double-click = default. Wheels: pitch bend and mod (more LFO).
   <span id="midi">MIDI: checking…</span>
 </p>
 
@@ -525,7 +470,6 @@
   <form id="pwForm" novalidate>
     <h3>Set a new password</h3>
     <p class="muted">Choose a new password for your account.</p>
-    <!-- The account email (username) next to the new password lets password managers update the right entry -->
     <label>Email <input type="email" id="pwEmail" name="email" autocomplete="username" readonly></label>
     <label>New password <input type="password" id="pwNew" name="new-password" autocomplete="new-password" minlength="6" required></label>
     <label>Repeat new password <input type="password" id="pwNew2" name="confirm-password" autocomplete="new-password" minlength="6" required></label>
@@ -551,6 +495,16 @@
   </form>
 </dialog>
 
+<dialog class="dlg find-dlg" id="findDlg">
+  <form id="findForm" novalidate>
+    <h3>Find a preset</h3>
+    <p class="muted">All banks: type a name or a category, ↑ ↓ to choose, Enter to load.</p>
+    <input type="text" id="findText" autocomplete="off" placeholder="e.g. bass, sync, pad" aria-label="Search presets" aria-controls="findList">
+    <ul class="find-list" id="findList" role="listbox" aria-label="Matching presets"></ul>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Close</button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg" id="delDlg">
   <form id="delForm">
     <h3>Delete preset?</h3>
@@ -563,13 +517,13 @@
   </form>
 </dialog>
 
-<!-- Factory presets (copy in code), Supabase library (vendor), keys, data layer -->
-<script src="presets-factory.js"></script>
-<script src="engine.js?v=1"></script>
+<script src="../shared/params.js?v=1"></script>
+<script src="../shared/engine.js?v=1"></script>
+<script src="../shared/presets/mini.js?v=1"></script>
 <script src="../shared/vendor/supabase/supabase.js"></script>
 <script src="../shared/config.js"></script>
 <script>window.SYNTH_MODEL = 'mini';</script>
-<!-- ?v= = file version: bump it when cloud.js changes, so browsers don't keep an old copy next to a new index.html -->
+<!-- ?v= = file version: bump it when cloud.js changes, so browsers don't keep an old copy -->
 <script src="../shared/cloud.js?v=5"></script>
 <script src="../shared/models.js?v=2"></script>
 <script src="../shared/vendor/lamejs/lame.min.js"></script>
@@ -580,25 +534,137 @@
 /* ============================================================
    0. Scaling the device to the window width
    ============================================================ */
-const DEV_W = 1020, DEV_H = 878;
+const DEV_W = 974, DEV_H = 830;
 function fit() {
   const s = Math.min(1, (document.documentElement.clientWidth - 32) / DEV_W);
   document.getElementById('device').style.transform = `scale(${s})`;
   const st = document.getElementById('stage');
   st.style.width = DEV_W * s + 'px'; st.style.height = DEV_H * s + 'px';
-  document.getElementById('bar').style.width = DEV_W * s + 'px';   // account bar as wide as the device
+  document.getElementById('bar').style.width = DEV_W * s + 'px';
 }
 addEventListener('resize', fit); fit();
-// Material variant preview: ?finish=powder | soft | brushed | none (for comparison)
-{ const f = new URLSearchParams(location.search).get('finish'); if (f) document.getElementById('device').dataset.finish = f; }
 
 const $ = id => document.getElementById(id);
 const val = id => parseFloat($(id).value);
-const waveType = () => document.querySelector('input[name=wave]:checked').value;
+const chk = id => !!($(id) && $(id).checked);   // mini lacks some medium controls
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+/* ============================================================
+   1. Panel: controls built from a short description
+   Every control keeps its state in a hidden native input (range / radio / checkbox):
+   keyboard, accessibility and presets work the same for all of them.
+   ============================================================ */
+const STROKE = 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const ICON = {
+  sawtooth: `<svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true"><path d="M1 9L10 1V9L19 1V9" ${STROKE}/></svg>`,
+  pulse:    `<svg width="24" height="10" viewBox="0 0 24 10" fill="none" aria-hidden="true"><path d="M1 9V1H5V9H13V1H17V9H23" ${STROKE}/></svg>`,
+  square:   `<svg width="24" height="10" viewBox="0 0 24 10" fill="none" aria-hidden="true"><path d="M1 9V1H7V9H13V1H19V9H23" ${STROKE}/></svg>`,
+  triangle: `<svg width="24" height="11" viewBox="0 0 24 11" fill="none" aria-hidden="true"><path d="M1 5.5L6 1L12 10L18 1L23 5.5" ${STROKE}/></svg>`,
+  sine:     `<svg width="24" height="12.5" viewBox="0 0 24 12.5" fill="none" aria-hidden="true"><path d="M1 6.25C4 -0.75 8 -0.75 12 6.25C16 13.25 20 13.25 23 6.25" ${STROKE}/></svg>`,
+};
+const FADER_KNOB = '<div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>';
+const pos = o => `left:${o.x}px; top:${o.y}px`;
+const attrs = o => `data-label="${o.long || o.label}"` + (o.curve ? ` data-curve="${o.curve}"` : '') + (o.bipolar ? ' data-bipolar="1"' : '');
+
+const UI = {
+  knob(o) {   // rotary knob: d = diameter (30 / 34 / 40 / 56)
+    const d = o.d || 40;
+    return `<div class="ctl" style="${pos(o)}; width:${o.w || d + 22}px">
+      <input class="sr" type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step || 'any'}" value="${o.value}" ${attrs(o)} aria-label="${o.long || o.label}">
+      <div class="kn" data-for="${o.id}" style="--d:${d}px"></div><span class="cl">${o.label}</span></div>`;
+  },
+  fader(o) {  // vertical fader (envelopes)
+    return `<div class="ctl" style="${pos(o)}; width:46px">
+      <input class="sr" type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step || 'any'}" value="${o.value}" ${attrs(o)} aria-label="${o.long || o.label}">
+      <div class="vs" data-for="${o.id}"><div class="track"></div><div class="slot"></div><div class="fill"></div>${FADER_KNOB}</div><span class="cl">${o.label}</span></div>`;
+  },
+  radios(o) { // one option of several: lit buttons in a tray
+    const btns = o.opts.map(([v, txt, title]) => {
+      const id = `${o.name}-${v}`;
+      return `<input class="sr" type="radio" name="${o.name}" id="${id}" value="${v}"${String(v) === String(o.value) ? ' checked' : ''} data-label="${o.long || o.label}">`
+        + `<label class="kbtn${o.small ? ' sm' : ''}" for="${id}" title="${title || txt}" style="width:${o.bw || 34}px; height:${o.bh || 24}px">${txt}</label>`;
+    }).join('');
+    return `<div class="ctl tl" style="${pos(o)}">${o.label ? `<span class="cl">${o.label}</span>` : ''}<div class="tray" role="radiogroup" aria-label="${o.long || o.label}">${btns}</div></div>`;
+  },
+  toggles(o) { // on / off buttons in one tray
+    const btns = o.items.map(it => `<input class="sr" type="checkbox" id="${it.id}"${it.on ? ' checked' : ''} data-label="${it.long || it.text}">`
+      + `<label class="kbtn sm" for="${it.id}" title="${it.long || it.text}" style="width:${it.w || 40}px; height:24px">${it.text}</label>`).join('');
+    return `<div class="ctl tl" style="${pos(o)}">${o.label ? `<span class="cl">${o.label}</span>` : ''}<div class="tray">${btns}</div></div>`;
+  },
+  sw(o) {     // slide switch: two states of a setting (stack: state names below the switch, for narrow columns)
+    const input = `<input class="sr" type="checkbox" role="switch" id="${o.id}"${o.on ? ' checked' : ''} data-label="${o.long || o.label}" data-off="${o.offLong || o.off}" data-on="${o.onLong || o.onText}">`;
+    const track = '<span class="sw-track"><span class="sw-knob"></span></span>';
+    const body = o.stack ? `<label class="sw stack">${input}${track}<span class="sw-words"><span>${o.off}</span><span>${o.onText}</span></span></label>`
+                         : `<label class="sw"><span>${o.off}</span>${input}${track}<span>${o.onText}</span></label>`;
+    return `<div class="ctl${o.stack ? '' : ' tl'}" style="${pos(o)}${o.w ? `; width:${o.w}px` : ''}"><span class="cl">${o.label}</span>${body}</div>`;
+  },
+  names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
+  divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
+  mini(o) {   // small on / off switch squeezed into a label row
+    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}"${o.w ? ` style="width:${o.w}px"` : ''}>${o.text}</label></div>`;
+  },
+};
+
+const WAVES = [['sawtooth', ICON.sawtooth, 'Saw'], ['pulse', ICON.pulse, 'Pulse'], ['triangle', ICON.triangle, 'Triangle'], ['sine', ICON.sine, 'Sine']];
+const PANEL = {
+  secOsc: [
+    { t: 'radios', name: 'wave1', label: 'Wave', long: 'Oscillator wave (both oscillators)', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
+    { t: 'names', x: 14, y: 84, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
+    { t: 'mini', id: 'subSine', text: 'Sine sub', long: 'Sine sub (off = square sub)', x: 138, y: 26, w: 52 },
+    { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 200, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'detune', label: 'Detune', min: 0, max: 50, step: 1, value: 8, x: 260, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'sub', label: 'Sub', long: 'Sub oscillator (−1 oct)', min: 0, max: 1, value: 0.3, x: 200, y: 94, d: 38, w: 60 },
+    { t: 'knob', id: 'noise', label: 'Noise', min: 0, max: 1, value: 0, x: 260, y: 94, d: 38, w: 60 },
+    { t: 'divider', x: 340 },
+    { t: 'sw', id: 'mono', label: 'Voice', off: 'Poly', onText: 'Mono', long: 'Voice mode', x: 348, y: 28, w: 76, stack: 1 },
+    { t: 'knob', id: 'glide', label: 'Glide', min: 0, max: 1, value: 0, curve: 'sq', x: 348, y: 94, d: 38, w: 76 },
+  ],
+  secFilter: [
+    { t: 'knob', id: 'cutoff', label: 'Cutoff', min: 40, max: 16000, value: 2400, curve: 'exp', x: 10, y: 30, d: 56, w: 80 },
+    { t: 'knob', id: 'reso', label: 'Resonance', min: 0.1, max: 20, value: 3, x: 98, y: 30, d: 56, w: 80 },
+    { t: 'knob', id: 'fenv', label: 'Env Amt', long: 'Filter envelope amount', min: -6000, max: 6000, step: 50, value: 0, bipolar: 1, x: 10, y: 114, d: 40, w: 80 },
+    { t: 'knob', id: 'fD', label: 'Env Decay', long: 'Filter envelope decay', ...ENV_RANGE('Decay', { D: 0.3 }), x: 98, y: 114, d: 40, w: 80 },
+  ],
+  secAmp: ['Attack', 'Decay', 'Sustain', 'Release'].map((n, i) => ({ t: 'fader', id: 'a' + n[0], label: n, long: 'Amp ' + n.toLowerCase(),
+    x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0.7, R: 0.4 }) })),
+  secLfo: [
+    { t: 'knob', id: 'lfoRate', label: 'Rate', long: 'LFO rate', min: 0.05, max: 20, value: 4, curve: 'exp', x: 10, y: 30, d: 56, w: 72 },
+    { t: 'knob', id: 'lfoDepth', label: 'Depth', long: 'LFO depth', min: 0, max: 1, value: 0, x: 88, y: 30, d: 56, w: 72 },
+  ],
+  secFx: [
+    { t: 'toggles', x: 14, y: 72, items: [{ id: 'dlyOn', text: 'Delay', long: 'Delay', w: 64, on: true }] },
+    { t: 'knob', id: 'dlyTime', label: 'Time', long: 'Delay time', min: 0.05, max: 1.2, value: 0.3, x: 92, y: 52, d: 48, w: 76 },
+    { t: 'knob', id: 'dlyFb', label: 'Feedback', long: 'Delay feedback', min: 0, max: 0.9, value: 0.35, x: 170, y: 52, d: 48, w: 76 },
+    { t: 'knob', id: 'dlyMix', label: 'Mix', long: 'Delay mix', min: 0, max: 1, value: 0.2, x: 248, y: 52, d: 48, w: 76 },
+  ],
+};
+// Envelope fader ranges (times on an exponential curve: fine control of short times)
+function ENV_RANGE(n, def) {
+  const k = n[0];
+  if (k === 'S') return { min: 0, max: 1, value: def.S };
+  return { min: { A: 0.002, D: 0.01, R: 0.01 }[k], max: { A: 4, D: 4, R: 6 }[k], value: def[k], curve: 'exp' };
+}
+for (const [sec, items] of Object.entries(PANEL)) $(sec).insertAdjacentHTML('beforeend', items.map(o => UI[o.t](o)).join(''));
+
+/* Value scales: exp (frequencies, times), sq (glide: 0 allowed, fine at the start), linear */
+function toFrac(inp, v = +inp.value) {
+  const a = +inp.min, b = +inp.max, c = inp.dataset.curve;
+  if (c === 'exp') return clamp(Math.log(v / a) / Math.log(b / a));
+  if (c === 'sq') return clamp(Math.sqrt((v - a) / (b - a)));
+  return clamp((v - a) / (b - a));
+}
+function fromFrac(inp, f) {
+  const a = +inp.min, b = +inp.max, c = inp.dataset.curve; f = clamp(f);
+  let v = c === 'exp' ? a * Math.pow(b / a, f) : c === 'sq' ? a + (b - a) * f * f : a + (b - a) * f;
+  const st = inp.step === 'any' ? 0 : +inp.step;
+  if (st) v = Math.round((v - a) / st) * st + a;
+  return v;
+}
 
 /* ============================================================
    Link to the sound engine (engine.js): the page reads every control and sends the values;
-   the engine plays the notes and lights the keys through a callback.
+   the engine plays the notes and lights the keys through callbacks.
    ============================================================ */
 function readParams() {
   const p = {};
@@ -609,110 +675,212 @@ function readParams() {
   });
   return p;
 }
-const applyParams = () => Engine.set(readParams());
-const noteOn = (note, vel) => Engine.noteOn(note, vel);
-const noteOff = (note, immediate) => Engine.noteOff(note, immediate);
+// Mini has one wave for both oscillators, and its filter envelope follows the amp envelope (OS_PARAMS.rules.mini)
+const applyParams = () => Engine.set(OS_PARAMS.rules.mini(readParams()));
+const noteOn = (note, vel) => {
+  Engine.noteOn(note, vel);
+};
+const noteOff = note => Engine.noteOff(note);
+const arpReset = () => Engine.arpReset();
 Engine.on.keyState = (note, on) => setKeyState(note, on);
 applyParams();                          // the engine knows every value before the first note
-
-/* ============================================================
-   2. Interface: sliders
-   Hidden <input type="range"> elements hold the state (keyboard, accessibility),
-   and the visible slider (.hs / .vs) only draws it and sets it while dragging.
-   ============================================================ */
-const fmt = {
-  cutoff: v => v >= 10000 ? (v / 1000).toFixed(1) + ' kHz' : Math.round(v) + ' Hz', reso: v => v.toFixed(1),
-  attack: v => v.toFixed(2) + ' s', decay: v => v.toFixed(2) + ' s',
-  sustain: v => Math.round(v * 100) + '%', release: v => v.toFixed(2) + ' s',
-  lfoRate: v => v.toFixed(1) + ' Hz', lfoDepth: v => Math.round(v) + ' ct',
-  delayTime: v => Math.round(v * 1000) + ' ms', feedback: v => Math.round(v * 100) + '%',
-  mix: v => Math.round(v * 100) + '%', volume: v => Math.round(v * 100) + ' %',
-  detune: v => v + ' ct', sub: v => Math.round(v * 100) + ' %',
-  osc2: v => (v > 0 ? '+' : '') + v + ' st', noise: v => Math.round(v * 100) + '%',
-  fenv: v => v ? '+' + (v / 1200).toFixed(1) + ' oct' : 'Off', fdecay: v => v.toFixed(2) + ' s',
-  glide: v => v ? Math.round(v * 1000) + ' ms' : 'Off', mono: v => v ? 'Mono' : 'Poly',
+Engine.on.arpNote = (note, delay, len) => {   // light an arp note's key while it sounds
+  const el = keyEls[note - baseNote()];
+  if (!el) return;
+  setTimeout(() => el.classList.add('arp'), Math.max(0, delay * 1000));
+  setTimeout(() => el.classList.remove('arp'), Math.max(0, (delay + Math.min(len, 0.15)) * 1000));
 };
 
-const VS_TRAVEL = 70;   // vertical slider knob travel in px (Figma: 58, extended so 0% sits closer to the bottom)
-const KNOB_HTML ='<div class="knob"><div class="body"></div><div class="cap"></div><div class="led"></div></div>';
+/* ============================================================
+   4. Controls: knobs, faders, buttons; the display shows the value of whatever you touch
+   ============================================================ */
+const sec = v => v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(2) + ' s';
+const pct = v => Math.round(v * 100) + '%';
+const hz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : Math.round(v) + ' Hz';
+const st = v => (v > 0 ? '+' : '') + Math.round(v) + ' st';
+// Synced LFO: the Rate knob picks a note value (same table as the engine)
+const LFO_DIVS = [['1/1', 4], ['1/2', 2], ['1/4', 1], ['1/8', 0.5], ['1/16', 0.25]];
+const lfoDivOf = rate => LFO_DIVS[Math.round(clamp(Math.log(rate / 0.05) / Math.log(20 / 0.05)) * (LFO_DIVS.length - 1))];
+const lfoDiv = () => lfoDivOf(val('lfoRate'));
+const fmt = {
+  volume: pct, pw: v => Math.round(v * 100) + '%' + (v >= 0.495 ? ' (square)' : ''), osc2: st, detune: v => Math.round(v) + ' ct',
+  oscMix: v => `${Math.round((1 - v) * 50)} / ${Math.round((1 + v) * 50)}`, sub: pct, noise: pct,
+  glide: v => v > 0.001 ? sec(v) : 'Off', cutoff: hz, reso: v => v.toFixed(1), drive: pct,
+  fenv: v => Math.abs(v) < 1 ? 'Off' : (v > 0 ? '+' : '−') + (Math.abs(v) / 1200).toFixed(1) + ' oct',
+  aA: sec, aD: sec, aS: pct, aR: sec, fA: sec, fD: sec, fS: pct, fR: sec,
+  lfoRate: v => (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' Hz', lfoDepth: pct,
+  arpTempo: v => Math.round(v) + ' BPM', arpGate: pct, seqGate: pct,
+  choRate: v => v.toFixed(2) + ' Hz', choDepth: pct, choMix: pct,
+  dlyTime: v => Math.round(v * 1000) + ' ms', dlyFb: pct, dlyMix: pct,
+  revSize: v => v.toFixed(1) + ' s', revTone: pct, revMix: pct,
+  bend: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 2).toFixed(2) + ' st', modw: pct,
+};
+const fmtVal = inp => (fmt[inp.id] || (v => v))(+inp.value);
 
-// Shared drag handling: pointer position → fraction 0..1 (works after scaling too)
-function dragFraction(el, onFrac, vertical) {
-  const toFrac = e => {
-    const r = el.getBoundingClientRect();
-    return vertical ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
-  };
+let paramTimer = null;
+function lcdParam(label, value, bar) {
+  $('lpLbl').textContent = label;
+  $('lpVal').textContent = value;
+  const b = $('lpBar');
+  b.parentNode.style.visibility = bar ? 'visible' : 'hidden';
+  if (bar) { b.style.left = bar[0] * 100 + '%'; b.style.width = Math.max(bar[1] * 100, 0.8) + '%'; }
+  $('display').classList.add('param');
+  clearTimeout(paramTimer);
+  paramTimer = setTimeout(() => $('display').classList.remove('param'), 1400);
+}
+function showParam(inp) {
+  const f = toFrac(inp), f0 = inp.dataset.bipolar ? toFrac(inp, 0) : 0;
+  lcdParam(inp.dataset.label, fmtVal(inp), [Math.min(f, f0), Math.abs(f - f0)]);
+}
+
+// Arc on the knob ring (degrees, 0 = top, clockwise)
+function arcD(a0, a1, r = 42) {
+  if (Math.abs(a1 - a0) < 0.5) return '';
+  const p = a => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+// Fader drag: pointer position → fraction 0..1 (works with scaling)
+function dragFraction(el, onFrac) {
+  const toF = e => { const r = el.getBoundingClientRect(); return 1 - (e.clientY - r.top) / r.height; };
   el.addEventListener('pointerdown', e => {
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
     el.classList.add('grab');
-    onFrac(toFrac(e), 'down');
-    const move = ev => onFrac(toFrac(ev), 'move');
+    onFrac(toF(e));
+    const move = ev => onFrac(toF(ev));
     const up = () => { el.classList.remove('grab'); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   });
 }
 
-document.querySelectorAll('input[type=range]').forEach(input => {
+const VS_TRAVEL = 70;
+let loading = false;
+function initRange(input) {
   const vis = document.querySelector(`[data-for="${input.id}"]`);
+  if (!vis || vis.classList.contains('wheel')) return;
+  input.dataset.default = input.value;
   const out = document.querySelector(`output[for="${input.id}"]`);
-  const min = +input.min, max = +input.max;
-  const vertical = vis.classList.contains('vs');
-  if (!vertical) vis.innerHTML = '<div class="track"></div><div class="fill"></div>' + KNOB_HTML;
-  const knob = vis.querySelector('.knob'), fill = vis.querySelector('.fill');
+  const setValue = v => { input.value = v; input.dispatchEvent(new Event('input')); };
+  let draw;
 
-  const draw = () => {
-    const f = (input.value - min) / (max - min);
-    if (vertical) {
-      knob.style.top = (1 - f) * VS_TRAVEL + 'px';    // the knob goes lower than in Figma, almost to the bottom of the track
-      if (fill) fill.style.height = (f > 0 ? 102 - ((1 - f) * VS_TRAVEL + 18) : 0) + 'px';  // bottom of the slot → knob center; none at 0%
-    } else {
-      const left = f * 50;                            // 28 px knob, extremes 0..50 px (like the Figma variants)
-      knob.style.left = left + 'px';
-      fill.style.width = Math.max(0, left + 14 - 10) + 'px';   // from the start of the track to the knob center
-    }
-    out.textContent = fmt[input.id](parseFloat(input.value));
-  };
-  input.addEventListener('input', () => { draw(); applyParams(); });
+  if (vis.classList.contains('kn')) {
+    vis.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="49"/><path class="trk" d="${arcD(-135, 135)}"/><path class="arc"/></svg><div class="cap"></div><div class="rot"><i></i></div>`;
+    const arc = vis.querySelector('.arc'), rot = vis.querySelector('.rot');
+    draw = () => {
+      const f = toFrac(input), a = -135 + 270 * f, a0 = input.dataset.bipolar ? -135 + 270 * toFrac(input, 0) : -135;
+      rot.style.transform = `rotate(${a}deg)`;
+      arc.setAttribute('d', arcD(Math.min(a0, a), Math.max(a0, a)));
+    };
+    vis.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      vis.setPointerCapture(e.pointerId);
+      vis.classList.add('grab');
+      input.focus({ preventScroll: true });
+      let y0 = e.clientY, f = toFrac(input);
+      const move = ev => { f = clamp(f + (y0 - ev.clientY) / (ev.shiftKey ? 900 : 180)); y0 = ev.clientY; setValue(fromFrac(input, f)); };
+      const up = () => { vis.classList.remove('grab'); vis.removeEventListener('pointermove', move); vis.removeEventListener('pointerup', up); vis.removeEventListener('pointercancel', up); };
+      vis.addEventListener('pointermove', move); vis.addEventListener('pointerup', up); vis.addEventListener('pointercancel', up);
+      showParam(input);
+    });
+    vis.addEventListener('dblclick', () => setValue(input.dataset.default));
+    vis.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 2) return;
+      const dir = -Math.sign(e.deltaY), stp = input.step === 'any' ? 0 : +input.step;
+      if (stp && (+input.max - +input.min) / stp <= 60) setValue(clamp(+input.value + dir * stp, +input.min, +input.max));
+      else setValue(fromFrac(input, toFrac(input) + dir * (e.shiftKey ? 0.004 : 0.02)));
+    }, { passive: false });
+  } else {
+    const knob = vis.querySelector('.knob'), fill = vis.querySelector('.fill');
+    draw = () => {
+      const f = toFrac(input);
+      knob.style.top = (1 - f) * VS_TRAVEL + 'px';
+      fill.style.height = (f > 0 ? 102 - ((1 - f) * VS_TRAVEL + 18) : 0) + 'px';
+    };
+    const lo = (108 - 18 - VS_TRAVEL) / 108, hi = 90 / 108;
+    dragFraction(vis, f => { setValue(fromFrac(input, (f - lo) / (hi - lo))); input.focus({ preventScroll: true }); });
+  }
+  const fullDraw = () => { draw(); if (out) out.textContent = fmtVal(input); input.setAttribute('aria-valuetext', fmtVal(input)); };
+  input.addEventListener('input', () => { fullDraw(); applyParams(); if (!loading) showParam(input); });
+  input._draw = fullDraw;
+  fullDraw();
+}
+document.querySelectorAll('#device input[type=range]').forEach(initRange);
 
-  // Pointer mapping: range of the knob center's travel (horizontally 14..64 of 68 px,
-  // vertically 18..18+VS_TRAVEL of 108 px; the vertical fraction is counted from the bottom)
-  const lo = vertical ? (108 - 18 - VS_TRAVEL) / 108 : 14 / 68, hi = vertical ? 90 / 108 : 64 / 68;
-  dragFraction(vis, f => {
-    const t = Math.min(1, Math.max(0, (f - lo) / (hi - lo)));
-    input.value = min + t * (max - min);
-    input.dispatchEvent(new Event('input'));
-    input.focus({ preventScroll: true });
-  }, vertical);
-  draw();
+/* Buttons and switches: radio = one of several, checkbox = on / off */
+function switchText(inp) {
+  if (inp.type === 'radio') return inp.nextElementSibling.title;
+  if (inp.getAttribute('role') === 'switch') return inp.checked ? inp.dataset.on : inp.dataset.off;
+  return inp.checked ? 'On' : 'Off';
+}
+document.querySelectorAll('#device .section input[type=radio], #device .section input[type=checkbox]').forEach(inp => {
+  inp.addEventListener('change', () => {
+    if (inp.id === 'arpOn' || inp.id === 'mono') releaseAll();
+    if (inp.id === 'arpOn' && !inp.checked) arpReset();
+    if (inp.id === 'arpHold' && !inp.checked) Engine.unlatch();
+    if (inp.id === 'lfoSync' || inp.name === 'lfoDest') $('lfoRate')._draw();
+    applyParams();
+    if (!loading) lcdParam(inp.dataset.label, switchText(inp));
+  });
 });
 
-/* Waveform choice: 4 buttons (radios); CSS highlights the selected one (input:checked + .kbtn) */
-const waveInputs = [...document.querySelectorAll('input[name=wave]')];
-waveInputs.forEach(r => r.addEventListener('change', applyParams));
+/* Pitch wheel (springs back to the middle) and mod wheel (stays where you leave it) */
+function initWheel(id, spring) {
+  const input = $(id), el = document.querySelector(`[data-for="${id}"]`);
+  el.innerHTML = '<div class="wh-drum"><div class="wh-ribs"></div><div class="wh-shade"></div><div class="wh-mark"></div></div>';
+  const ribs = el.querySelector('.wh-ribs'), mark = el.querySelector('.wh-mark');
+  const min = +input.min, max = +input.max, frac = () => (input.value - min) / (max - min);
+  const draw = () => {
+    const f = frac();
+    ribs.style.backgroundPositionY = (-f * 120) + 'px';
+    mark.style.top = (8 + (1 - f) * 166) + 'px';
+  };
+  const set = v => { input.value = clamp(v, min, max); draw(); applyParams(); };
+  let anim = null;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    cancelAnimationFrame(anim);
+    el.setPointerCapture(e.pointerId); el.classList.add('grab');
+    const h = el.getBoundingClientRect().height;
+    let y0 = e.clientY, v = +input.value;
+    const move = ev => { v = clamp(v + (y0 - ev.clientY) / h * (max - min) * 1.1, min, max); y0 = ev.clientY; set(v); lcdParam(input.dataset.label, fmtVal(input)); };
+    const up = () => {
+      el.classList.remove('grab');
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      if (spring) (function back() {               // spring back: glide to the middle instead of jumping
+        const x = +input.value * 0.7;
+        set(Math.abs(x) < 0.003 ? 0 : x);
+        if (+input.value !== 0) anim = requestAnimationFrame(back);
+      })();
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+  input.addEventListener('input', () => { draw(); applyParams(); });
+  input._draw = draw;
+  draw();
+}
+initWheel('bend', true);
+initWheel('modw', false);
 
 /* ============================================================
-   3. On-screen keyboard + computer keyboard
+   5. On-screen keyboard (17 keys) + computer keyboard
    ============================================================ */
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
-const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14, p:15, ';':16 };   // ; = last key (to the right of L)
-// Key name without Shift: lowercase, ":" → ";" (otherwise Shift while playing would leave a stuck note)
+const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14, p:15, ';':16 };
 const keyName = e => e.key === ':' ? ';' : e.key.toLowerCase();
 const keyLabel = {}; Object.entries(KEYMAP).forEach(([k, s]) => keyLabel[s] = k.toUpperCase());
 
-let octave = 4;                       // C4 = MIDI note 60
+let octave = 4;                       // the 17 keys start at C4 (MIDI 60) and end at E5
 const baseNote = () => (octave + 1) * 12;
-const keyEls = {};                    // semitone (0..16) → element
+const keyEls = {};
 
 (function buildKeys() {
   const wrap = $('keys');
-  // Positions from Figma (px relative to the keyboard). White: 10 keys every 97.06 px.
-  // White key graphics: variants a/b/c (shadow depends on neighbors), d/e/f for the last three.
-  const WHITE_IMG = ['a', 'b', 'c', 'a', 'b', 'b', 'c', 'd', 'e', 'f'];
-  const BLACK_X = [71.62, 168.68, 362.80, 459.86, 556.92, 751.05, 848.11];
-  let wi = 0, bi = 0;
+  // Mini Synth key graphics; white keys every 97.06 px, black keys centered on the gap
+  const WHITE_IMG = ['a', 'b', 'c', 'a', 'b', 'b', 'c', 'a', 'b', 'c'];
+  let wi = 0;
   for (let semi = 0; semi <= 16; semi++) {
     const el = document.createElement('div');
     if (WHITE.includes(semi % 12)) {
@@ -722,30 +890,28 @@ const keyEls = {};                    // semitone (0..16) → element
       wi++;
     } else {
       el.className = 'key black';
-      el.style.left = BLACK_X[bi++] + 'px';
-      el.innerHTML = '<div class="base"></div>'
-        + '<img class="bl" src="../shared/assets/key-black-bevel-l.svg" alt="">'
-        + '<img class="br" src="../shared/assets/key-black-bevel-r.svg" alt="">'
-        + '<div class="face"></div><div class="mul"></div><div class="glow"></div>'
-        + `<span class="cap-lbl">${keyLabel[semi] || ''}</span>`;
+      el.style.left = (6.26 + wi * 97.06 - 31.7) + 'px';
+      el.innerHTML = '<div class="base"></div><img class="bl" src="../shared/assets/key-black-bevel-l.svg" alt=""><img class="br" src="../shared/assets/key-black-bevel-r.svg" alt="">'
+        + `<div class="face"></div><div class="mul"></div><div class="glow"></div><span class="cap-lbl">${keyLabel[semi] || ''}</span>`;
     }
     el.dataset.semi = semi;
     keyEls[semi] = el;
     wrap.appendChild(el);
   }
-  // Mouse / touch (pointer events handle both)
+  // Velocity from where you press: lower on the key = louder (like striking it harder)
+  const velAt = (k, e) => { const r = k.getBoundingClientRect(); return 0.35 + 0.65 * clamp((e.clientY - r.top) / r.height); };
   wrap.addEventListener('pointerdown', e => {
     const k = e.target.closest('.key'); if (!k) return;
     wrap.setPointerCapture(e.pointerId);
-    wrap._cur = +k.dataset.semi; noteOn(baseNote() + wrap._cur);
+    wrap._cur = +k.dataset.semi; noteOn(baseNote() + wrap._cur, velAt(k, e));
   });
-  wrap.addEventListener('pointermove', e => {         // glissando across the keys
+  wrap.addEventListener('pointermove', e => {
     if (wrap._cur == null) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
     const k = el && el.closest && el.closest('.key');
     if (k && +k.dataset.semi !== wrap._cur) {
       noteOff(baseNote() + wrap._cur);
-      wrap._cur = +k.dataset.semi; noteOn(baseNote() + wrap._cur);
+      wrap._cur = +k.dataset.semi; noteOn(baseNote() + wrap._cur, velAt(k, e));
     }
   });
   const up = () => { if (wrap._cur != null) { noteOff(baseNote() + wrap._cur); wrap._cur = null; } };
@@ -759,10 +925,8 @@ function setKeyState(note, on) {
 }
 
 const held = new Set();
-// While typing in a text field or with a dialog open, the keys don't play
 const typing = e => !!(e.target.closest && e.target.closest('dialog')) ||
   (e.target.matches && e.target.matches('input[type=text], input[type=email], input[type=password], select, textarea'));
-/* Octave 1–7 (C4 = octave 4 on the first key). Shown on the device: ▼ / ▲ and a row of digits. */
 const octLeds = [];
 for (let o = 1; o <= 7; o++) {
   const b = document.createElement('button');
@@ -774,21 +938,15 @@ function renderOctave() {
   octLeds.forEach((b, i) => { const on = i + 1 === octave; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('octDown').disabled = octave <= 1; $('octUp').disabled = octave >= 7;
 }
-function setOctave(o) {
-  releaseAll(); octave = Math.min(7, Math.max(1, o));
-  renderOctave();
-}
+function setOctave(o) { releaseAll(); octave = Math.min(7, Math.max(1, o)); renderOctave(); }
 $('octDown').addEventListener('click', () => { setOctave(octave - 1); saveSettingsSoon(); });
 $('octUp').addEventListener('click', () => { setOctave(octave + 1); saveSettingsSoon(); });
 renderOctave();
 
-/* Keyboard arrows: ← → = preset (like the ◀ ▶ arrows below the display), ↑ ↓ = octave (like ▼ ▲).
-   Exception: when you reached a slider or the waveform with the Tab key, the arrows change that
-   control (accessibility). After a mouse click the control has focus too, but the arrows act globally. */
 let kbNav = false;
 addEventListener('keydown', e => { if (e.key === 'Tab') kbNav = true; }, true);
 addEventListener('pointerdown', () => { kbNav = false; }, true);
-const arrowsOwnedBy = el => kbNav && el.matches && el.matches('input[type=range], input[type=radio]');
+const arrowsOwnedBy = el => kbNav && el.matches && el.matches('#device input');
 const ARROWS = { ArrowLeft: ['preset', -1], ArrowRight: ['preset', 1], ArrowDown: ['oct', -1], ArrowUp: ['oct', 1] };
 
 addEventListener('keydown', e => {
@@ -796,16 +954,17 @@ addEventListener('keydown', e => {
   const a = ARROWS[e.key];
   if (a) {
     if (arrowsOwnedBy(e.target)) return;
-    e.preventDefault();                                    // no page scrolling and no slider change
-    if (a[0] === 'preset') e.shiftKey ? jumpCategory(a[1]) : stepPreset(a[1]);   // holding = scrolling
-    else if (browse === 'hold') stepPreset(-a[1]);         // list held open by a click: ↓ = next, ↑ = previous
+    e.preventDefault();
+    if (a[0] === 'preset') e.shiftKey ? jumpCategory(a[1]) : stepPreset(a[1]);
+    else if (browse === 'hold') stepPreset(-a[1]);
     else if (!e.repeat) { setOctave(octave + a[1]); saveSettingsSoon(); }
     return;
   }
   if (e.repeat) return;
   const k = keyName(e);
   if (k === 'z' || k === 'x') { setOctave(octave + (k === 'x' ? 1 : -1)); saveSettingsSoon(); return; }
-  if (k in KEYMAP && !held.has(k)) { held.add(k); noteOn(baseNote() + KEYMAP[k]); }
+  if (k === 'f' && e.shiftKey) return;                 // Shift + F = favorite
+  if (k in KEYMAP && !held.has(k)) { held.add(k); noteOn(baseNote() + KEYMAP[k], 0.85); }
 });
 addEventListener('keyup', e => {
   const k = keyName(e);
@@ -814,8 +973,12 @@ addEventListener('keyup', e => {
 function releaseAll() { held.clear(); Engine.releaseAll(); }
 addEventListener('blur', releaseAll);
 
+// No step sequencer on mini (medium and large have one)
+const seqState = () => undefined, seqLoad = () => {};
+let seqFromLink = false;
+
 /* ============================================================
-   4. Web MIDI (Chrome / Edge): connect a USB keyboard
+   6. Web MIDI: notes, pitch bend (0xE0) and mod wheel (CC1)
    ============================================================ */
 if (navigator.requestMIDIAccess) {
   navigator.requestMIDIAccess().then(access => {
@@ -830,19 +993,19 @@ if (navigator.requestMIDIAccess) {
   $('midi').textContent = "MIDI: this browser doesn't support Web MIDI";
 }
 function onMidi(m) {
-  const [status, note, vel] = m.data, cmd = status & 0xf0;
-  if (cmd === 0x90 && vel > 0) noteOn(note, vel / 127);
-  else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) noteOff(note);
+  const [status, d1, d2] = m.data, cmd = status & 0xf0;
+  if (cmd === 0x90 && d2 > 0) noteOn(d1, d2 / 127);
+  else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) noteOff(d1);
+  else if (cmd === 0xe0) { $('bend').value = (((d2 << 7) | d1) - 8192) / 8192; $('bend')._draw(); applyParams(); }
+  else if (cmd === 0xb0 && d1 === 1) { $('modw').value = d2 / 127; $('modw')._draw(); applyParams(); }
 }
 
 /* ============================================================
-   5. Oscilloscope (AnalyserNode → canvas). Before the sound starts:
-      a flat green line, as in the design (Line 1).
-      The waveform takes the lower part of the display, with the preset name above it.
+   7. Oscilloscope on the display
    ============================================================ */
 (function drawScope() {
   const c = $('scope'), g = c.getContext('2d');
-  const TOP = 98, H = 104;                            // waveform band in canvas pixels (2× display)
+  const TOP = 128, H = 104;
   let data = null;
   (function frame() {
     g.clearRect(0, 0, c.width, c.height);
@@ -857,60 +1020,73 @@ function onMidi(m) {
         const x = i / data.length * c.width, y = TOP + data[i] / 255 * H;
         i ? g.lineTo(x, y) : g.moveTo(x, y);
       }
-    } else {
-      g.moveTo(0, TOP + H / 2); g.lineTo(c.width, TOP + H / 2);
-    }
+    } else { g.moveTo(0, TOP + H / 2); g.lineTo(c.width, TOP + H / 2); }
     g.stroke();
     requestAnimationFrame(frame);
   })();
 })();
 
 /* ============================================================
-   6. Presets: banks (A = factory, B = mine), loading, arrows, list, display
-   Preset = name, category and params (all sound sliders + waveform; no volume).
-   Arrows, wheel and list work only within the selected bank; each bank remembers its position.
+   8. Presets: banks A and B = factory (32 each), C = mine
+   A preset = name, category and params (every control in the black-framed sections; no volume, octave or wheels).
    ============================================================ */
-const PARAM_IDS = ['detune', 'sub', 'osc2', 'noise', 'attack', 'decay', 'sustain', 'release',
-  'cutoff', 'reso', 'fenv', 'fdecay', 'lfoRate', 'lfoDepth', 'glide', 'mono', 'delayTime', 'feedback', 'mix'];
-const CATEGORIES = ['Init', 'Bass', 'Lead', 'Pad', 'Pluck', 'Keys', 'FX'];
-const PRESET_FORMAT = 1;                       // params format version (bumped when the engine changes)
+const PARAM_RANGES = [...document.querySelectorAll('#device .section input[type=range]')].map(i => i.id);
+const PARAM_RADIOS = [...new Set([...document.querySelectorAll('#device .section input[type=radio]')].map(i => i.name))];
+const PARAM_CHECKS = [...document.querySelectorAll('#device .section input[type=checkbox]')].map(i => i.id).filter(id => id !== 'arpHold');
+const CATEGORIES = ['Init', 'Keys', 'Lead', 'Bass', 'Pad', 'Pluck', 'Arp', 'Strings', 'FX'];   // order for Shift + ← →
+const SAVE_CATEGORIES = ['Init', 'Keys', 'Lead', 'Bass', 'Pad', 'Pluck', 'Arp', 'Strings', 'FX'];   // allowed by the database (migration 003)
+const PRESET_FORMAT = 1;
 
 function currentParams() {
-  const p = { wave: waveType() };
-  PARAM_IDS.forEach(id => p[id] = val(id));
-  return p;
+  const p = {};
+  PARAM_RANGES.forEach(id => p[id] = +(+$(id).value).toPrecision(4));
+  PARAM_RADIOS.forEach(n => p[n] = radio(n));
+  PARAM_CHECKS.forEach(id => p[id] = chk(id) ? 1 : 0);
+  return OS_PARAMS.rules.mini(p);
 }
-const DEFAULTS = currentParams();              // startup values from HTML: fill in missing fields of older presets
+const DEFAULTS = currentParams();
 
 const fromCode = () => (window.FACTORY_PRESETS || []).map(p => ({ ...p, factory: true }));
-let factory = fromCode();                      // copy in code; replaced by the database version once connected
-let mine = [];                                 // the signed-in user's presets
-let bank = 'A';                                // 'A' = factory, 'B' = mine
-const bankPos = { A: 0, B: 0 };                // last position in each bank
-let presets = [];                              // list of the selected bank (what the arrows scroll through)
+const factory = fromCode();
+let mine = [];
+let bank = 'A';
+const BANKS = ['A', 'U', 'F'];   // U = user presets, F = favorites
+const bankPos = { A: 0, U: 0, F: 0 };
+// Favorites: preset keys ('f:<slug>' / 'u:<id>'), kept in this browser and in the account settings
+const FAV_KEY = 'orangeSqueezer.mini.favs';
+let favs = new Set((() => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; } })());
+let presets = [];
 let shared = null;                             // name + category of a preset opened from a shared link
-let cur = 0, dirty = false, loading = false;
+let cur = 0, dirty = false;
 
 const keyOf = p => p.factory ? 'f:' + p.slug : 'u:' + p.id;
+const bankList = b => b === 'U' ? mine : b === 'F' ? [...factory, ...mine].filter(p => favs.has(keyOf(p))) : factory.filter(p => p.bank === b);
+const bankOf = p => p.factory ? p.bank : 'U';
+function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} saveSettingsSoon(); }
+function toggleFav() {
+  const p = presets[cur];
+  if (!p) return;
+  const k = keyOf(p), on = !favs.has(k);
+  on ? favs.add(k) : favs.delete(k);
+  saveFavs();
+  if (bank === 'F') { rebuildList(on ? k : null); if (!presets.length) dirty = false; }
+  render();
+  lcdMessage(on ? 'Added to favorites' : 'Removed from favorites');
+}
+$('btnFav').addEventListener('click', toggleFav);
 function rebuildList(keepKey) {
   mine.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-  presets = bank === 'A' ? factory : mine;
+  presets = bankList(bank);
   const i = keepKey ? presets.findIndex(p => keyOf(p) === keepKey) : -1;
   cur = i >= 0 ? i : Math.max(0, Math.min(cur, presets.length - 1));
 }
-
-// Switch bank without loading a preset (e.g. after saving a new one: the sound is already right)
 function enterBank(b) {
   if (b === bank) return;
   bankPos[bank] = cur;
   bank = b;
   cur = bankPos[b];
-  ['A', 'B'].forEach(x => {
-    $('bank' + x).classList.toggle('on', x === b);
-    $('bank' + x).setAttribute('aria-pressed', x === b);
-  });
+  BANKS.forEach(x => { $('bank' + x).classList.toggle('on', x === b); $('bank' + x).setAttribute('aria-pressed', x === b); });
 }
-// Bank button: loads a preset from that bank. An empty bank B loads nothing and keeps the current sound.
 function setBank(b) {
   if (b === bank) return;
   enterBank(b);
@@ -919,36 +1095,37 @@ function setBank(b) {
   else { dirty = false; render(); }
   saveSettingsSoon();
 }
-$('bankA').addEventListener('click', () => { setBank('A'); peekList(); });
-$('bankB').addEventListener('click', () => { setBank('B'); peekList(); });
+BANKS.forEach(b => $('bank' + b).addEventListener('click', () => { setBank(b); peekList(); }));
 
 function applyPreset(p) {
   shared = null;
   loading = true;
-  const P = { ...DEFAULTS, ...p.params };
-  PARAM_IDS.forEach(id => { const el = $(id); el.value = P[id]; el.dispatchEvent(new Event('input')); });
-  const w = document.querySelector(`input[name=wave][value="${P.wave}"]`) || waveInputs[1];
-  w.checked = true; applyParams();
+  const P = OS_PARAMS.complete(OS_PARAMS.fromOldMini(p.params));
+  const arpWas = chk('arpOn'), monoWas = chk('mono');
+  PARAM_RANGES.forEach(id => { $(id).value = P[id]; $(id)._draw(); });
+  PARAM_RADIOS.forEach(n => { const r = document.querySelector(`input[name="${n}"][value="${P[n]}"]`); if (r) r.checked = true; });
+  PARAM_CHECKS.forEach(id => $(id).checked = !!+P[id]);
+  $('lfoRate')._draw();
+  if (arpWas !== chk('arpOn') || monoWas !== chk('mono')) { releaseAll(); arpReset(); }
+  applyParams();
   loading = false;
   dirty = false;
   render();
 }
-
 function selectPreset(i) {
   if (!presets.length) return;
-  cur = (i % presets.length + presets.length) % presets.length;   // wraps around: after the last comes the first
+  cur = (i % presets.length + presets.length) % presets.length;
   applyPreset(presets[cur]);
   saveSettingsSoon();
 }
 
-// Any manual sound change = preset modified (asterisk on the display). Volume doesn't count.
 const markDirty = () => { if (!loading && !dirty) { dirty = true; render(); } };
-PARAM_IDS.forEach(id => $(id).addEventListener('input', markDirty));
-waveInputs.forEach(r => r.addEventListener('change', markDirty));
+PARAM_RANGES.forEach(id => $(id).addEventListener('input', markDirty));
+document.querySelectorAll('#device .section input[type=radio], #device .section input[type=checkbox]').forEach(i => { if (i.id !== 'arpHold') i.addEventListener('change', markDirty); });
 $('volume').addEventListener('input', () => saveSettingsSoon());
 
 let msgTimer = null;
-function lcdMessage(text) {                    // short message in the top row of the display
+function lcdMessage(text) {
   $('pMsg').textContent = text;
   $('lcdTop').classList.add('msg');
   clearTimeout(msgTimer);
@@ -958,23 +1135,25 @@ function lcdMessage(text) {                    // short message in the top row o
 function render() {
   const p = presets[cur], disp = $('display');
   const pad = n => String(n).padStart(2, '0');
-  $('pBank').textContent = bank === 'A' ? 'Factory' : 'User';
+  $('pBank').textContent = bank === 'U' ? 'User' : bank === 'F' ? 'Favorites' : 'Factory ' + bank;
+  const fav = !!(p && favs.has(keyOf(p)));
+  $('btnFav').textContent = fav ? '★ Favorite' : '☆ Favorite';
+  $('btnFav').setAttribute('aria-pressed', fav);
+  $('btnFav').disabled = !p;
   if (p) {
     $('pNum').textContent = pad(cur + 1) + '/' + pad(presets.length);
     $('pCat').textContent = shared ? shared.category : p.category;
-    $('pName').textContent = shared ? shared.name : p.name;
+    $('pName').textContent = (shared ? shared.name : p.name) + (fav && !shared ? ' ★' : '');
     $('pDirty').hidden = !dirty;
     disp.setAttribute('aria-label', `Preset ${p.name}${dirty ? ' (modified)' : ''}, ${p.category}, ${cur + 1} of ${presets.length}. Browse presets`);
   } else {
-    // Empty bank B: the sound stays, the display says what to do
-    const empty = !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank B';
+    const empty = bank === 'F' ? 'No favorites yet' : !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank U';
     $('pNum').textContent = '00/00';
-    $('pCat').textContent = user ? 'Save as…' : '';
+    $('pCat').textContent = bank === 'F' ? 'Shift + F' : user ? 'Save as…' : '';
     $('pName').textContent = empty;
     $('pDirty').hidden = true;
-    disp.setAttribute('aria-label', `Bank B: ${empty}. Browse presets`);
+    disp.setAttribute('aria-label', `Bank ${bank}: ${empty}. Browse presets`);
   }
-  // Buttons: Save overwrites only your own preset; on a factory one (or in an empty bank) it acts like "Save as"
   const own = !!(p && !p.factory && user);
   $('btnSave').disabled = !cloudReady;
   $('btnSaveAs').disabled = !cloudReady;
@@ -984,24 +1163,17 @@ function render() {
   if (browse !== 'off') renderList();
 }
 
-/* Switching presets: ◀ ▶, keyboard arrows, mouse wheel over the display, list.
-   (Until 22.11.2026 there was an encoder here; removed because it duplicated the arrows and was awkward with a mouse.) */
-function stepPreset(d) { if (presets.length) selectPreset(cur + d); peekList(); }   // empty bank B: the sound stays, the list shows a message
-
-// Shift + ← →: jump to the first preset of the next / previous category (order as in CATEGORIES)
+function stepPreset(d) { if (presets.length) selectPreset(cur + d); peekList(); }
 function jumpCategory(d) {
   if (!presets.length) return;
   const order = c => { const i = CATEGORIES.indexOf(c); return i < 0 ? CATEGORIES.length : i; };
   const cats = [...new Set(presets.map(p => p.category))].sort((a, b) => order(a) - order(b));
   const first = c => presets.findIndex(p => p.category === c);
   const here = presets[cur].category, ci = cats.indexOf(here);
-  // backwards: first to the start of the current category, only then to the previous one
   const target = d < 0 && cur !== first(here) ? here : cats[(ci + d + cats.length) % cats.length];
   selectPreset(first(target));
   peekList();
 }
-
-// Mouse wheel over the display: one wheel notch = one preset; a trackpad (small steps) accumulates movement up to a threshold
 (function displayWheel() {
   let acc = 0;
   $('display').addEventListener('wheel', e => {
@@ -1012,14 +1184,8 @@ function jumpCategory(d) {
   }, { passive: false });
 })();
 
-/* Preset list ON THE DISPLAY (like hardware synths): 5 presets instead of the name and oscilloscope, the current one in the middle.
-   Two modes (the browse variable):
-   - 'peek': ◀ ▶, ← →, Shift + ← →, wheel over the display and A / B show the list briefly; it returns to the main view
-     after PEEK_MS without activity (while the cursor is over the display it waits until it leaves) or immediately after clicking something else.
-   - 'hold': clicking the display (Enter / space) keeps the list open; only then do ↑ ↓ scroll presets (in 'peek' they still change the octave,
-     so a quick ↑ right after a preset change doesn't change the preset).
-   Click another row = load it; click the current row, Esc or a click outside the display (except A / B and ◀ ▶) = main view. */
-const LIST_ROWS = 5, PEEK_MS = 1500;
+/* Preset list on the display: 'peek' (briefly after a change) or 'hold' (click the display) */
+const LIST_ROWS = 6, PEEK_MS = 1500;
 let browse = 'off', peekTimer = null, overDisplay = false;
 function renderList() {
   const box = $('lcdList'), n = presets.length;
@@ -1042,10 +1208,10 @@ function renderList() {
     r.addEventListener('click', e => { e.stopPropagation(); if (i === cur) setBrowse('off'); else { selectPreset(i); peekList(); } });
     box.appendChild(r);
   }
-  if (n > LIST_ROWS) {                                   // scrollbar
-    const sb = document.createElement('div'); sb.className = 'lcd-scroll';
+  if (n > LIST_ROWS) {
+    const H = LIST_ROWS * 14, sb = document.createElement('div'); sb.className = 'lcd-scroll'; sb.style.height = H + 'px';
     const th = document.createElement('i');
-    th.style.height = (LIST_ROWS / n * 70) + 'px'; th.style.top = (start / n * 70) + 'px';
+    th.style.height = (LIST_ROWS / n * H) + 'px'; th.style.top = (start / n * H) + 'px';
     sb.appendChild(th); box.appendChild(sb);
   }
 }
@@ -1054,40 +1220,70 @@ function setBrowse(mode) {
   clearTimeout(peekTimer);
   const on = mode !== 'off';
   $('display').classList.toggle('browse', on);
+  $('display').classList.remove('param');
   $('display').setAttribute('aria-expanded', mode === 'hold');
   if (on) renderList();
 }
-// Show the list briefly (after a preset or bank change); leaves a list held open by a click alone
-function peekList() {
-  if (browse === 'hold') return;
-  if (browse !== 'peek') setBrowse('peek');
-  armPeek();
-}
-function armPeek() {
-  clearTimeout(peekTimer);
-  if (browse === 'peek' && !overDisplay) peekTimer = setTimeout(() => setBrowse('off'), PEEK_MS);
-}
+function peekList() { if (browse === 'hold') return; if (browse !== 'peek') setBrowse('peek'); armPeek(); }
+function armPeek() { clearTimeout(peekTimer); if (browse === 'peek' && !overDisplay) peekTimer = setTimeout(() => setBrowse('off'), PEEK_MS); }
 $('display').addEventListener('pointerenter', () => { overDisplay = true; clearTimeout(peekTimer); });
 $('display').addEventListener('pointerleave', () => { overDisplay = false; armPeek(); });
 $('display').addEventListener('click', () => setBrowse(browse === 'hold' ? 'off' : 'hold'));
-$('display').addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBrowse(browse === 'hold' ? 'off' : 'hold'); }
+$('display').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBrowse(browse === 'hold' ? 'off' : 'hold'); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && browse !== 'off' && !typing(e)) setBrowse('off'); });
+addEventListener('pointerdown', e => { if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray, #btnFav')) setBrowse('off'); });
+
+/* Find: search every bank by name or category */
+let findHits = [], findSel = 0;
+function findRender() {
+  const words = $('findText').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  findHits = [...factory, ...mine].filter(p => { const t = (p.name + ' ' + p.category + ' ' + bankOf(p)).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 200);
+  findSel = Math.max(0, Math.min(findSel, findHits.length - 1));
+  const ul = $('findList');
+  ul.textContent = '';
+  if (!findHits.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'No presets match.'; ul.appendChild(li); return; }
+  findHits.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = i === findSel ? 'sel' : '';
+    li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === findSel);
+    li.innerHTML = '<span class="fb"></span><span class="fn"></span><span class="fs"></span><span class="fc"></span>';
+    li.children[0].textContent = bankOf(p);
+    li.children[1].textContent = p.name;
+    li.children[2].textContent = favs.has(keyOf(p)) ? '★' : '';
+    li.children[3].textContent = p.category;
+    li.addEventListener('click', () => findLoad(i));
+    ul.appendChild(li);
+  });
+  const sel = ul.children[findSel]; if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function findLoad(i) {
+  const p = findHits[i];
+  if (!p) return;
+  enterBank(bank === 'F' && favs.has(keyOf(p)) ? 'F' : bankOf(p)); rebuildList(keyOf(p));
+  applyPreset(presets[cur]);
+  saveSettingsSoon();
+  $('findDlg').close();
+  peekList();
+}
+function openFind() { findSel = 0; $('findText').value = ''; findRender(); $('findDlg').showModal(); $('findText').focus(); }
+$('btnFind').addEventListener('click', openFind);
+$('findText').addEventListener('input', () => { findSel = 0; findRender(); });
+$('findText').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); findSel = Math.max(0, Math.min(findHits.length - 1, findSel + (e.key === 'ArrowDown' ? 1 : -1))); findRender(); }
 });
+$('findForm').addEventListener('submit', e => { e.preventDefault(); findLoad(findSel); });
+// Shift + F = favorite, / = find (not while typing or in a dialog)
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && browse !== 'off' && !typing(e)) setBrowse('off');
-});
-addEventListener('pointerdown', e => {
-  if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray')) setBrowse('off');
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  if (e.key === 'F' && e.shiftKey) { e.preventDefault(); toggleFav(); }
+  else if (e.key === '/') { e.preventDefault(); openFind(); }
 });
 
-/* ◀ ▶ arrows below the display: click = one preset, hold = scroll */
 function holdRepeat(btn, d) {
   let t1 = null, t2 = null;
   const stop = () => { clearTimeout(t1); clearInterval(t2); btn.classList.remove('press'); };
   btn.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    btn.setPointerCapture(e.pointerId);
-    btn.classList.add('press');
+    e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('press');
     stepPreset(d);
     t1 = setTimeout(() => { t2 = setInterval(() => stepPreset(d), 110); }, 450);
   });
@@ -1098,8 +1294,8 @@ holdRepeat($('prevPreset'), -1);
 holdRepeat($('nextPreset'), 1);
 
 /* ============================================================
-   7. Account and database (Supabase via cloud.js): sign-in, my presets, settings
-   Without signing in, factory presets work. Accounts work only when the page is served (not file://).
+   9. Account and database (Supabase via cloud.js)
+   Factory presets come from code. User presets and settings are kept apart from the other models' (see shared/cloud.js).
    ============================================================ */
 const Cloud = window.Cloud || { available: false, reason: 'Cloud module failed to load.' };
 const cloudReady = Cloud.available;
@@ -1113,20 +1309,19 @@ function renderAccount() {
   render();
 }
 
-/* User settings (last preset, octave, volume): saved to the database with a delay */
 let settingsTimer = null;
 function saveSettingsSoon() {
   if (!user) return;
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(() => {
     const p = presets[cur];
-    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume') })
+    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume'), seq: seqState(), favs: [...favs] })
       .catch(e => console.warn('Settings not saved:', e.message));
   }, 800);
 }
 
 async function setUser(u) {
-  if ((u && u.id) === (user && user.id)) { user = u; return; }   // e.g. token refresh: no change
+  if ((u && u.id) === (user && user.id)) { user = u; return; }
   const keep = presets[cur] && keyOf(presets[cur]);
   user = u;
   mine = [];
@@ -1134,18 +1329,21 @@ async function setUser(u) {
     try { mine = (await Cloud.myPresets(u.id)).map(p => ({ ...p, factory: false })); }
     catch (e) { console.error(e); lcdMessage('Could not load presets'); }
   }
-  rebuildList(keep);        // after signing out while in bank B: the bank is empty, the sound stays
-
+  rebuildList(keep);
   if (u) {
-    let st = null;
-    try { st = await Cloud.getSettings(u.id); } catch (e) { console.warn('Settings not loaded:', e.message); }
-    if (st) {
-      if (st.octave) setOctave(st.octave);
-      if (st.volume != null) { $('volume').value = st.volume; $('volume').dispatchEvent(new Event('input')); }
-      // Last preset (and its bank); we don't overwrite unsaved changes
-      const b = st.lastPreset && st.lastPreset.startsWith('u:') ? 'B' : 'A';
-      const i = (b === 'A' ? factory : mine).findIndex(p => keyOf(p) === st.lastPreset);
-      if (i >= 0 && !dirty) { enterBank(b); rebuildList(); cur = i; applyPreset(presets[i]); }
+    let s = null;
+    try { s = await Cloud.getSettings(u.id); } catch (e) { console.warn('Settings not loaded:', e.message); }
+    if (s) {
+      if (s.octave) setOctave(s.octave);
+      if (s.volume != null) { $('volume').value = s.volume; $('volume').dispatchEvent(new Event('input')); }
+      if (s.seq && !Engine.seqPlaying && !seqFromLink) seqLoad(s.seq);   // a pattern opened from a link wins
+      if (Array.isArray(s.favs)) { s.favs.forEach(k => favs.add(k)); try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} }
+      const fp = factory.find(p => keyOf(p) === s.lastPreset);
+      const b = s.bank === 'F' && favs.has(s.lastPreset) ? 'F' : fp ? fp.bank : s.lastPreset && s.lastPreset.startsWith('u:') ? 'U' : null;
+      if (b && !dirty) {
+        const i = bankList(b).findIndex(p => keyOf(p) === s.lastPreset);
+        if (i >= 0) { enterBank(b); rebuildList(); cur = i; applyPreset(presets[i]); }
+      }
     }
   }
   renderAccount();
@@ -1154,25 +1352,11 @@ async function setUser(u) {
 async function initCloud() {
   renderAccount();
   if (!cloudReady) return;
-  // Factory presets from the database (if any) replace the copy in code: they can be adjusted without changing the code
-  try {
-    const f = await Cloud.factoryPresets();
-    if (f.length) {
-      const keep = presets[cur] && keyOf(presets[cur]);
-      factory = f.map(p => ({ ...p, factory: true }));
-      if (bank === 'A') {
-        rebuildList(keep);
-        if (!dirty && presets[cur]) applyPreset(presets[cur]);
-      }
-    }
-  } catch (e) { console.warn('Factory presets from code (database unavailable):', e.message); }
-  // Supabase advises against database calls inside this callback, so we defer them (setTimeout)
   Cloud.onAuth(session => setTimeout(() => {
     setUser(session ? session.user : null);
-    // Opened from a password reset email: Supabase has signed the user in, now ask for the new password
     if (Cloud.recovery && session) { Cloud.recovery = false; openNewPassword(session.user.email); }
   }, 0));
-  if (Cloud.linkError) {   // e.g. an expired or already used email link
+  if (Cloud.linkError) {
     history.replaceState(null, '', location.pathname + location.search);
     openAuth(Cloud.linkError + '. Request a new link below.');
   }
@@ -1182,16 +1366,12 @@ async function initCloud() {
 document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => releaseAll()));
 
-// Chrome / Google Password Manager: offer to save the email + password once the server accepted them.
-// The inputs carry autocomplete="username" / "current-password" / "new-password" (autofill, strong password
-// suggestions); PasswordCredential makes the save prompt explicit, because the page never navigates after signing in.
 async function rememberPassword(email, password) {
   if (!window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return;
   try { await navigator.credentials.store(new PasswordCredential({ id: email, password, name: email })); }
   catch (e) { console.warn('Password not offered for saving:', e.message); }
 }
 
-// Sign in / create account / reset password ('in' | 'up' | 'forgot')
 let authMode = 'in', authLead = '';
 const AUTH_TEXT = {
   in:     { title: 'Sign in',        submit: 'Sign in' },
@@ -1201,15 +1381,13 @@ const AUTH_TEXT = {
 function setAuthMode(m) {
   authMode = m;
   const forgot = m === 'forgot';
-  document.querySelectorAll('#authDlg .seg button').forEach(b => {
-    b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m);
-  });
+  document.querySelectorAll('#authDlg .seg button').forEach(b => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m); });
   $('authSeg').hidden = forgot;
   $('authTitle').textContent = AUTH_TEXT[m].title;
   $('authSubmit').textContent = AUTH_TEXT[m].submit;
-  $('authLead').textContent = forgot ? 'Enter your account email. We\u2019ll send you a link to set a new password.' : authLead;
+  $('authLead').textContent = forgot ? 'Enter your account email. We’ll send you a link to set a new password.' : authLead;
   $('authPassRow').hidden = forgot;
-  $('authPass').disabled = forgot;     // no password field in the reset form (password managers ignore it)
+  $('authPass').disabled = forgot;
   $('authPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   $('authForgot').hidden = m !== 'in';
   $('authBack').hidden = !forgot;
@@ -1239,7 +1417,6 @@ $('authForm').addEventListener('submit', async e => {
     if (authMode === 'forgot') {
       await Cloud.sendPasswordReset(email);
       err.className = 'err ok';
-      // Same message whether or not the account exists (doesn't reveal who has an account)
       err.textContent = 'If an account exists for this email, a reset link is on its way. Check your inbox.';
     } else if (authMode === 'in') {
       await Cloud.signIn(email, pass);
@@ -1249,18 +1426,13 @@ $('authForm').addEventListener('submit', async e => {
       const r = await Cloud.signUp(email, pass);
       await rememberPassword(email, pass);
       if (r.session) { $('authDlg').close(); $('authPass').value = ''; lcdMessage('Account created'); }
-      else {   // the project requires email confirmation: the account waits for the link in the email to be clicked
-        setAuthMode('in');
-        err.className = 'err ok';
-        err.textContent = 'Check your inbox and confirm your email, then sign in.';
-      }
+      else { setAuthMode('in'); err.className = 'err ok'; err.textContent = 'Check your inbox and confirm your email, then sign in.'; }
     }
   } catch (ex) {
     err.textContent = ex.message || 'Something went wrong. Try again.';
   } finally { $('authSubmit').disabled = false; }
 });
 
-// New password (after opening the link from the reset email; the user is already signed in)
 function openNewPassword(email) {
   releaseAll();
   if ($('authDlg').open) $('authDlg').close();
@@ -1275,7 +1447,7 @@ $('pwForm').addEventListener('submit', async e => {
   const email = $('pwEmail').value, p1 = $('pwNew').value, p2 = $('pwNew2').value, err = $('pwErr');
   err.className = 'err';
   if (p1.length < 6) { err.textContent = 'Password must have at least 6 characters.'; return; }
-  if (p1 !== p2) { err.textContent = 'The passwords don\u2019t match.'; return; }
+  if (p1 !== p2) { err.textContent = 'The passwords don’t match.'; return; }
   $('pwSubmit').disabled = true; err.textContent = '';
   try {
     await Cloud.updatePassword(p1);
@@ -1287,9 +1459,8 @@ $('pwForm').addEventListener('submit', async e => {
   } finally { $('pwSubmit').disabled = false; }
 });
 
-// Saving a preset: new (Save as, Save on a factory one) or rename
 let saveMode = 'new';
-CATEGORIES.forEach(c => $('saveCat').add(new Option(c, c)));
+SAVE_CATEGORIES.forEach(c => $('saveCat').add(new Option(c, c)));
 function openSave(mode) {
   if (!user) return openAuth('Sign in to save your own presets.');
   releaseAll();
@@ -1299,12 +1470,12 @@ function openSave(mode) {
   $('saveLead').textContent = mode === 'rename' ? 'Change the name or category.' : 'The current sound is saved to your account.';
   $('saveSubmit').textContent = mode === 'rename' ? 'Rename' : 'Save';
   $('saveName').value = shared && mode !== 'rename' ? shared.name : !p ? '' : mode === 'rename' || !p.factory ? p.name : p.name + ' (my)';
-  $('saveCat').value = p && CATEGORIES.includes(p.category) ? p.category : 'Init';
+  $('saveCat').value = p && SAVE_CATEGORIES.includes(p.category) ? p.category : 'Init';
   $('saveErr').textContent = '';
   $('saveDlg').showModal();
   $('saveName').select();
 }
-const dbError = ex => ex && ex.code === '23505' ? 'You already have a preset with this name.' : (ex && ex.message) || 'Could not save. Try again.';
+const dbError = ex => ex && ex.code === '23505' ? 'You already have a preset with this name (names are shared by all Orange Squeezer models).' : (ex && ex.message) || 'Could not save. Try again.';
 
 $('btnSave').addEventListener('click', async () => {
   const p = presets[cur];
@@ -1333,7 +1504,7 @@ $('saveForm').addEventListener('submit', async e => {
       const row = await Cloud.createPreset({ name, category, params: currentParams(), format: PRESET_FORMAT });
       const p = { ...row, factory: false };
       mine.push(p);
-      enterBank('B');                              // the new preset waits in bank B
+      enterBank('U');
       rebuildList(keyOf(p));
       dirty = false;
     }
@@ -1344,7 +1515,6 @@ $('saveForm').addEventListener('submit', async e => {
   finally { $('saveSubmit').disabled = false; }
 });
 
-// Deleting (with confirmation, because it can't be undone)
 $('btnDelete').addEventListener('click', () => {
   const p = presets[cur];
   if (!p || p.factory) return;
@@ -1362,14 +1532,14 @@ $('delForm').addEventListener('submit', async e => {
     mine = mine.filter(x => x.id !== p.id);
     rebuildList();
     $('delDlg').close();
-    if (presets.length) selectPreset(Math.max(0, was - 1));   // after deleting: the preset right before the deleted one
-    else { dirty = false; render(); saveSettingsSoon(); }    // bank B empty: the sound stays
+    if (presets.length) selectPreset(Math.max(0, was - 1));
+    else { dirty = false; render(); saveSettingsSoon(); }
     lcdMessage('Deleted');
   } catch (ex) { $('delErr').textContent = ex.message || 'Could not delete. Try again.'; }
   finally { $('delSubmit').disabled = false; }
 });
 
-/* Start: list from code (works right away and offline), then the database and session */
+/* Start */
 rebuildList();
 if (presets.length) applyPreset(presets[0]); else render();
 /* ============================================================
@@ -1381,7 +1551,7 @@ Recorder.attach({ container: $('bar'), before: $('acctGroup'), model: SYNTH, out
 
 $('btnShare').addEventListener('click', async () => {
   const p = presets[cur];
-  const preset = { name: shared ? shared.name : p ? p.name : 'My sound', category: shared ? shared.category : p ? p.category : 'Init', params: currentParams() };
+  const preset = { name: shared ? shared.name : p ? p.name : 'My sound', category: shared ? shared.category : p ? p.category : 'Init', params: currentParams(), seq: seqState() };
   const ok = await ShareLink.copy(ShareLink.link(SYNTH, preset));
   lcdMessage(ok ? 'Link copied' : 'Link ready');
 });
@@ -1392,6 +1562,7 @@ $('btnShare').addEventListener('click', async () => {
   if (s && s.model !== SYNTH && ['mini', 'medium', 'large'].includes(s.model)) location.replace('../' + s.model + '/?preset=' + ShareLink.encode(s.model, s));
   else if (s) {
     applyPreset({ params: s.params });
+    if (s.seq) { seqLoad(s.seq); seqFromLink = true; }
     shared = { name: s.name, category: s.category };
     dirty = true; render();
     lcdMessage('Shared preset');

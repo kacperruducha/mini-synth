@@ -4,7 +4,7 @@ A family of subtractive synthesizers in the browser (Web Audio API), written in 
 
 **Play it live: https://orange-squeezer.vercel.app** (deployed on Vercel from the `main` branch; every push publishes a new version).
 
-![Orange Squeezer large with the model switcher](screenshots/v3/i5-large-voice-matrix-fx-presets.png)
+![Orange Squeezer mini with the model switcher](screenshots/v3/i6-mini-on-the-family-core.png)
 
 ## Models
 
@@ -12,17 +12,20 @@ Pick a model from the bar above the instrument. The site opens the one you playe
 
 | Model | Folder | What it is |
 |---|---|---|
-| **mini** | [`mini/`](mini) | The original Mini Synth: two oscillators + sub, low-pass filter with envelope and LFO, ADSR, delay, 17 keys. |
-| **medium** | [`medium/`](medium) | The bigger sibling: two oscillators with PWM and hard sync, LP / HP / BP filter (12 / 24 dB) with drive, two ADSRs, LFO with four destinations, arpeggiator, 16-step sequencer, chorus / delay / reverb, 25 keys, pitch and mod wheels, 64 factory presets. |
-| **large** | [`large/`](large) | The biggest: everything in medium plus a third oscillator with FM, unison (2 or 4 voices per note), a second filter (series or parallel), a third envelope, a second LFO, a mod matrix, an effects chain (drive → chorus or phaser → delay → reverb), an XY pad and a pitch ribbon. 37 keys, a drum machine (kick, snare, hat, clap), a 5-track step sequencer (synth + 4 drums, up to 32 steps, swing) and a looper (1, 2 or 4 bars in time with the sequencer, overdub layers, undo). 128 factory presets (banks A–D), favorites and search. |
+| **mini** | [`mini/`](mini) | The smallest: two oscillators (one wave) + sub and noise, low-pass filter with envelope, LFO to the cutoff, amp envelope, delay, glide and mono, 17 keys, pitch and mod wheels. 30 factory presets (bank A). |
+| **medium** | [`medium/`](medium) | Everything in mini plus a wave per oscillator, PWM, hard sync, LP / HP / BP filter (12 / 24 dB) with drive, a filter envelope, an LFO with four destinations, arpeggiator, 16-step sequencer, chorus / delay / reverb, 25 keys. 94 factory presets (banks A–C). |
+| **large** | [`large/`](large) | Everything in medium plus a third oscillator with FM, unison (2 or 4 voices per note), a second filter (series or parallel), a third envelope, a second LFO, a mod matrix, an effects chain (drive → chorus or phaser → delay → reverb), an XY pad and a pitch ribbon. 37 keys, a drum machine (kick, snare, hat, clap), a 5-track step sequencer (synth + 4 drums, up to 32 steps, swing) and a looper (1, 2 or 4 bars in time with the sequencer, overdub layers, undo). 158 factory presets (banks A–E). |
 
-Each model keeps its sound engine in its own `engine.js`, apart from the interface (`index.html`). Code used by every model lives in [`shared/`](shared): the Supabase data layer, the model switcher, fonts and key graphics.
+**One family:** all three models play through the same engine and use the same controls; a smaller model just has fewer of them. Presets come in tiers: bank A = mini's sounds, B and C = medium's, D and E = large's. Each model lists its own tier and every smaller one, so a sound from mini plays exactly the same on medium and large.
+
+Each model folder holds only its interface (`index.html`). The rest lives in [`shared/`](shared): the sound engine (`engine.js`, apart from the interface), the parameter list (`params.js`), the factory presets by tier (`presets/`), the Supabase data layer, recording, share links, the model switcher, fonts and key graphics.
 
 ## Features in every model
 
 - **Record** what you play (button or `R`) and download it as WAV or MP3.
 - **Share** a sound: the link carries the whole preset (and the sequencer pattern), the person who opens it hears your sound and can save it.
-- Accounts (Supabase): your own presets and settings, per model.
+- Accounts (Supabase): your own presets (bank U) and settings, per model.
+- Favorites (bank ★, `Shift` + `F`) and **Find…** (`/`) to search every bank.
 
 ## Version history
 
@@ -39,10 +42,9 @@ Screenshots of each interface iteration: [`screenshots/v1/`](screenshots/v1), [`
 
 - Computer keyboard: `A W S E D F T G Y H U J K O L P ;`
 - `←` `→` presets (with Shift: next category), `↑` `↓` octave
-- Mouse or touch on the on-screen keys, MIDI controller (medium: pitch bend and mod wheel too)
+- Mouse or touch on the on-screen keys, MIDI controller (pitch bend and mod wheel too)
 - Sequencer (medium, large): `Space` play / stop; click pads to turn steps on, drag a note up / down; **Rec** fills steps from the keys, **Transp** lets the keys transpose a running pattern
 - Large looper: **Rec** (or `Shift` + `L`) records 1, 2 or 4 bars, then loops; Rec again adds a layer, **Undo** removes it
-- Large presets: banks A–D = factory, U = yours, ★ = favorites (`Shift` + `F` marks the current one); **Find…** (or `/`) searches every bank
 
 ## Running locally
 

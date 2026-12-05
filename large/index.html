@@ -286,8 +286,8 @@
   .lp-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--led); }
 
   .bank-tray { left: 174.33px; top: 205px; gap: 2px; }
-  .bank-tray .kbtn { width: 24px; }
-  .bank-lbl { left: 340px; top: 213px; }
+  .bank-tray .kbtn { width: 21px; }
+  .bank-lbl { left: 345.33px; top: 213px; }
   /* Find dialog: search all presets */
   .find-dlg { width: min(460px, calc(100vw - 32px)); }
   .find-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: 340px; overflow: auto; border: 1px solid #e4e4e7; border-radius: 8px; }
@@ -467,12 +467,13 @@
     <button class="kbtn" id="nextPreset" type="button" aria-label="Next preset"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1L7.5 5L1 9Z" fill="currentColor"/></svg></button>
   </div>
 
-  <!-- Banks: A-D = factory (32 each; A/B = the medium sounds, C/D = large's own), U = mine, ★ = favorites -->
+  <!-- Banks: A–E = factory (A = mini sounds, B C = medium, D E = large; each model lists its own tier and the smaller ones), U = yours, ★ = favorites -->
   <div class="abs tray bank-tray" role="group" aria-label="Preset bank">
-    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" title="Factory A: keys, leads, basses, pads" aria-label="Bank A: factory presets (keys, leads, basses, pads)">A</button>
-    <button class="kbtn" id="bankB" type="button" aria-pressed="false" title="Factory B: plucks, arps, strings, effects" aria-label="Bank B: factory presets (plucks, arps, strings, effects)">B</button>
-    <button class="kbtn" id="bankC" type="button" aria-pressed="false" title="Factory C: large's own keys, leads, basses, pads" aria-label="Bank C: large factory presets (keys, leads, basses, pads)">C</button>
-    <button class="kbtn" id="bankD" type="button" aria-pressed="false" title="Factory D: large's own plucks, arps, strings, effects" aria-label="Bank D: large factory presets (plucks, arps, strings, effects)">D</button>
+    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" title="Factory A: mini sounds" aria-label="Bank A: mini factory presets">A</button>
+    <button class="kbtn" id="bankB" type="button" aria-pressed="false" title="Factory B: medium keys, leads, basses, pads" aria-label="Bank B: medium factory presets (keys, leads, basses, pads)">B</button>
+    <button class="kbtn" id="bankC" type="button" aria-pressed="false" title="Factory C: medium plucks, arps, strings, effects" aria-label="Bank C: medium factory presets (plucks, arps, strings, effects)">C</button>
+    <button class="kbtn" id="bankD" type="button" aria-pressed="false" title="Factory D: large keys, leads, basses, pads" aria-label="Bank D: large factory presets (keys, leads, basses, pads)">D</button>
+    <button class="kbtn" id="bankE" type="button" aria-pressed="false" title="Factory E: large plucks, arps, strings, effects" aria-label="Bank E: large factory presets (plucks, arps, strings, effects)">E</button>
     <button class="kbtn" id="bankU" type="button" aria-pressed="false" title="Your presets" aria-label="Bank U: your presets">U</button>
     <button class="kbtn" id="bankF" type="button" aria-pressed="false" title="Favorites (Shift + F marks the current preset)" aria-label="Favorites">★</button>
   </div>
@@ -531,7 +532,7 @@
 <p class="hint">
   Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P ;</kbd> (lower on the key = louder).
   Octave: <kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>Z</kbd> <kbd>X</kbd>).
-  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open. Banks A–D = factory, U = yours, ★ = favorites (<kbd>Shift</kbd> + <kbd>F</kbd> marks one); <kbd>/</kbd> = find.
+  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open. Banks A–E = factory, U = yours, ★ = favorites (<kbd>Shift</kbd> + <kbd>F</kbd> marks one); <kbd>/</kbd> = find.
   Knobs: drag up / down (<kbd>Shift</kbd> = fine), scroll, double-click = default.
   Sequencer: <kbd>Space</kbd> play / stop, click steps to add notes and drum hits. Looper: Rec (or <kbd>Shift</kbd> + <kbd>L</kbd>) records 1, 2 or 4 bars of synth + drums; Rec again adds a layer. XY pad = cutoff + resonance, the ribbon above the keys bends the pitch.
   <span id="midi">MIDI: checking…</span>
@@ -611,8 +612,11 @@
   </form>
 </dialog>
 
-<script src="presets-factory.js?v=3"></script>
-<script src="engine.js?v=2"></script>
+<script src="../shared/params.js?v=1"></script>
+<script src="../shared/engine.js?v=1"></script>
+<script src="../shared/presets/mini.js?v=1"></script>
+<script src="../shared/presets/medium.js?v=1"></script>
+<script src="../shared/presets/large.js?v=1"></script>
 <script src="../shared/vendor/supabase/supabase.js"></script>
 <script src="../shared/config.js"></script>
 <script>window.SYNTH_MODEL = 'large';</script>
@@ -695,7 +699,7 @@ const UI = {
   names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
   divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
   mini(o) {   // small on / off switch squeezed into a label row
-    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}">${o.text}</label></div>`;
+    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}"${o.w ? ` style="width:${o.w}px"` : ''}>${o.text}</label></div>`;
   },
   text(o) { return `<span class="mx-src" style="${pos(o)}">${o.text}</span>`; },
 };
@@ -709,6 +713,7 @@ const PANEL = {
     { t: 'radios', name: 'wave1', label: 'Osc 1', long: 'Osc 1 wave', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'radios', name: 'wave2', label: 'Osc 2', long: 'Osc 2 wave', x: 14, y: 84, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'names', x: 14, y: 140, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
+    { t: 'mini', id: 'subSine', text: 'Sine sub', long: 'Sine sub (off = square sub)', x: 138, y: 26, w: 52 },
     { t: 'mini', id: 'sync', text: 'Sync', long: 'Sync osc 2 to osc 1', x: 150, y: 82 },
     { t: 'knob', id: 'pw', label: 'Width', long: 'Pulse width', min: 0.05, max: 0.5, value: 0.5, x: 200, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 260, y: 28, d: 38, w: 60 },
@@ -1505,8 +1510,8 @@ const fromCode = () => (window.FACTORY_PRESETS || []).map(p => ({ ...p, factory:
 const factory = fromCode();
 let mine = [];
 let bank = 'A';
-const BANKS = ['A', 'B', 'C', 'D', 'U', 'F'];   // U = user presets, F = favorites
-const bankPos = { A: 0, B: 0, C: 0, D: 0, U: 0, F: 0 };
+const BANKS = ['A', 'B', 'C', 'D', 'E', 'U', 'F'];   // U = user presets, F = favorites
+const bankPos = { A: 0, B: 0, C: 0, D: 0, E: 0, U: 0, F: 0 };
 // Favorites: preset keys ('f:<slug>' / 'u:<id>'), kept in this browser and in the account settings
 const FAV_KEY = 'orangeSqueezer.large.favs';
 let favs = new Set((() => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; } })());
@@ -1555,7 +1560,7 @@ BANKS.forEach(b => $('bank' + b).addEventListener('click', () => { setBank(b); p
 function applyPreset(p) {
   shared = null;
   loading = true;
-  const P = { ...DEFAULTS, ...p.params };
+  const P = OS_PARAMS.complete(p.params);
   const arpWas = chk('arpOn'), monoWas = chk('mono');
   PARAM_RANGES.forEach(id => { $(id).value = P[id]; $(id)._draw(); });
   PARAM_RADIOS.forEach(n => { const r = document.querySelector(`input[name="${n}"][value="${P[n]}"]`); if (r) r.checked = true; });

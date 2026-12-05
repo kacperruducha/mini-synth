@@ -15,7 +15,7 @@ In **SQL Editor → New query**, run these in order (paste the whole file → **
 3. [supabase/migrations/003_models.sql](supabase/migrations/003_models.sql): Orange Squeezer models: a `synth` column (`mini` / `medium` / `large`), preset names unique per user and model, Arp and Strings categories.
 
 All scripts can be run again without duplicating data.
-After changing `mini/presets-factory.js`, regenerate `002` with `node tools/seed-factory.mjs` and run it again.
+Since 05.12.2026 the pages take all factory presets from code (`shared/presets/`), so `002` and `tools/seed-factory.mjs` are history: the rows it created stay in the database but nothing reads them.
 
 ## 3. Sign-in
 **Authentication → URL Configuration**:
@@ -26,7 +26,7 @@ This way the link in the confirmation email leads back to the synth. For testing
 (**Authentication → Sign In / Providers → Email → Confirm email**); the account then works right away.
 
 ## How it works
-- Signed out: factory presets (from the database, or from `mini/presets-factory.js` if it's unavailable).
+- Signed out: factory presets (from code, `shared/presets/`).
 - Signed in: **Save** overwrites your own preset (on a factory one it acts like "Save as"), **Save as…**, **Rename**, **Delete**.
   Your own presets live in bank B (`USER`).
 - Forgot password: **Sign in → Forgot password?** sends a reset email (template: **Authentication → Emails → Reset Password**). The link opens the synth, which asks for a new password. The Redirect URLs above must include the page's address. The built-in email sender is limited to a few emails per hour; for more, set up custom SMTP (**Authentication → Emails → SMTP Settings**).

@@ -1,4 +1,5 @@
-/* Generates supabase/migrations/002_factory_presets.sql from mini/presets-factory.js,
+/* HISTORY (not used since 05.12.2026: factory presets come from shared/presets/ in code; mini/presets-factory.js
+   became shared/presets/mini.js). Generated supabase/migrations/002_factory_presets.sql from mini/presets-factory.js,
    so the factory presets in code and in the database come from a single source.
    Usage (from the repository folder):  node tools/seed-factory.mjs
    After changing mini/presets-factory.js, run it again and paste the new file into the SQL Editor. */
