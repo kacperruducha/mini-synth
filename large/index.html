@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="../shared/models.css?v=2">
 <style>
   /* Orange Squeezer large: the medium voice plus a drum machine, a 5-track step sequencer (32 steps)
-     and a looper, with 37 keys. Same design language (orange powder-coated body, black-framed sections,
-     green LEDs, Inter). The device has a fixed size of 1640×1018 and is scaled to the window in JS. */
+     and a looper, with 37 keys; plus osc 3 / FM / unison / sync, a second filter, a mod matrix, an XY pad, a ribbon and an effects chain. Same design language (orange powder-coated body, black-framed sections,
+     green LEDs, Inter). The device has a fixed size of 1780×1245 and is scaled to the window in JS. */
   @font-face {
     font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
     src: url(../shared/vendor/inter/InterVariable.woff2) format("woff2");
@@ -35,7 +35,7 @@
   /* ---------- Device and body ---------- */
   .stage { position: relative; flex: none; }
   .device {
-    position: absolute; left: 0; top: 0; width: 1640px; height: 1018px;
+    position: absolute; left: 0; top: 0; width: 1780px; height: 1245px;
     transform-origin: 0 0; border-radius: 12px 20px 10px 10px; overflow: hidden;
     background: var(--body);
     box-shadow: 0 2px 4px rgba(0,0,0,.12), 0 22px 44px -10px rgba(60,40,20,.35);
@@ -44,7 +44,7 @@
   .abs { position: absolute; }
 
   /* Material: light, grain and edge (same layers as Mini Synth, powder coat) */
-  .finish { left: 0; top: 0; width: 1640px; height: 1018px; border-radius: inherit; pointer-events: none; overflow: hidden; }
+  .finish { left: 0; top: 0; width: 1780px; height: 1245px; border-radius: inherit; pointer-events: none; overflow: hidden; }
   .finish > div { position: absolute; inset: 0; border-radius: inherit; }
   .finish-light { background: linear-gradient(160deg, #fff 0%, #808080 30%, #808080 62%, #000 100%); mix-blend-mode: soft-light; opacity: .3; }
   .finish-grain { mix-blend-mode: overlay; opacity: .5;
@@ -53,7 +53,7 @@
                              inset 0 -3px 5px rgba(0,0,0,.18), inset -2px 0 3px rgba(0,0,0,.08); }
 
   /* Keyboard well: the darker inside of the body under the keys and wheels */
-  .well { left: 20px; top: 699px; width: 1600px; height: 292px; border-radius: 12px 12px 6px 6px;
+  .well { left: 20px; top: 901px; width: 1740px; height: 317.3px; border-radius: 12px 12px 6px 6px;
     background: linear-gradient(#e2602a, #c24e1c);
     box-shadow: inset 0 7px 10px rgba(0,0,0,.32), inset 0 -1px 0 rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.3); }
 
@@ -144,8 +144,8 @@
 
   /* ---------- Step sequencer: 16 steps = LED + note + pad ---------- */
   .seq-steps { position: absolute; left: 384px; top: 26px; display: flex; gap: 4px; }
-  .seq-step { width: 71px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity .15s; }
-  .seq-drum { width: 64px; height: 24px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
+  .seq-step { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity .15s; }
+  .seq-drum { width: 72px; height: 24px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
     background: linear-gradient(#3b3b3b, #232323);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6); }
   .seq-drum[aria-pressed="true"] { background: linear-gradient(#ffd27a, #f5a524);
@@ -171,11 +171,27 @@
   #loopRec.on .rec-led, #loopRec.wait .rec-led { background: #fff; }
   #loopRec.wait .rec-led { animation: blink .5s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .2; } }
-  .loop-layers { position: absolute; left: 14px; top: 196px; display: flex; flex-direction: column; gap: 6px; }
-  .ll-leds { display: flex; gap: 6px; }
-  .ll-leds i { width: 18px; height: 8px; border-radius: 2px; background: #3a1606; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
+  .loop-layers { position: absolute; left: 238px; top: 146px; display: flex; flex-direction: column; gap: 6px; }
+  .ll-leds { display: flex; gap: 3px; }
+  .ll-leds i { width: 12px; height: 8px; border-radius: 2px; background: #3a1606; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
   .ll-leds i.on { background: var(--led); box-shadow: 0 0 6px rgba(0,255,148,.8); }
-  .loop-note { position: absolute; left: 14px; right: 14px; bottom: 6px; margin: 0; font-size: 10.5px; line-height: 1.4; font-weight: 600; color: rgba(0,0,0,.62); }
+  .seq-steps .seq-note, .seq-steps .seq-pad { width: 72px; }
+  /* ---------- Small switch (Sync), mod matrix, XY pad, ribbon ---------- */
+  .kbtn.mini { width: 40px; height: 16px; font-size: 9px; border-radius: 4px; }
+  .mx-src { position: absolute; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .xy { position: absolute; left: 14px; top: 30px; width: 140px; height: 140px; border-radius: 8px; cursor: crosshair; touch-action: none;
+    background: #0d0d0d; box-shadow: inset 0 1px 4px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.22);
+    background-image: linear-gradient(rgba(0,255,148,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,148,.09) 1px, transparent 1px);
+    background-size: 28px 28px; background-position: -1px -1px; }
+  .xy:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  .xy i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--led); box-shadow: 0 0 10px rgba(0,255,148,.9); pointer-events: none; }
+  .xy b { position: absolute; background: rgba(0,255,148,.25); pointer-events: none; }
+  .xy span { position: absolute; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: rgba(0,255,148,.6); pointer-events: none; }
+  .ribbon { left: 132px; top: 904px; width: 1628px; height: 16px; border-radius: 4px; cursor: ew-resize; touch-action: none;
+    background: linear-gradient(#141414, #262626); box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.18); }
+  .ribbon i { position: absolute; top: 3px; width: 26px; height: 10px; margin-left: -13px; border-radius: 3px; background: var(--led); box-shadow: 0 0 8px rgba(0,255,148,.85); opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .ribbon.on i { opacity: 1; }
+  .ribbon span { position: absolute; left: 8px; top: 2px; font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: #6d6d6d; pointer-events: none; }
   .seq-step.off-len { opacity: .35; }
   .seq-step .num { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; height: 12px; }
   .seq-step .num i { width: 7px; height: 7px; border-radius: 50%; background: #3a1606; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
@@ -269,10 +285,22 @@
   .lp-bar { position: relative; margin-top: 8px; height: 3px; border-radius: 2px; background: rgba(0,255,148,.15); }
   .lp-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--led); }
 
-  .bank-tray { left: 174.33px; top: 205px; }
-  .bank-lbl { left: 302.33px; top: 213px; }
-  .arrow-tray { right: 1136px; top: 205px; }   /* right edge = right edge of the display (504) */
-  .pre-lbl { right: 1224px; top: 213px; }
+  .bank-tray { left: 174.33px; top: 205px; gap: 2px; }
+  .bank-tray .kbtn { width: 24px; }
+  .bank-lbl { left: 340px; top: 213px; }
+  /* Find dialog: search all presets */
+  .find-dlg { width: min(460px, calc(100vw - 32px)); }
+  .find-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: 340px; overflow: auto; border: 1px solid #e4e4e7; border-radius: 8px; }
+  .find-list li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; border-top: 1px solid #f4f4f5; }
+  .find-list li:first-child { border-top: 0; }
+  .find-list li:hover, .find-list li.sel { background: #f4f4f5; }
+  .find-list .fb { width: 24px; font-weight: 700; color: #888; font-size: 11px; }
+  .find-list .fn { flex: 1; }
+  .find-list .fc { color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .find-list .fs { color: #d97706; }
+  .find-list .none { cursor: default; color: #888; }
+  .arrow-tray { right: 1276px; top: 205px; }   /* right edge = right edge of the display (504) */
+  .pre-lbl { right: 1364px; top: 213px; }
 
   /* ---------- Octave column ---------- */
   .oct-lbl { left: 119.67px; top: 65px; transform: translateX(-50%); }
@@ -287,8 +315,8 @@
   .oct-led:focus-visible { outline: 2px solid var(--led); outline-offset: -2px; border-radius: 3px; }
 
   /* ---------- Pitch and mod wheels (left of the keys) ---------- */
-  .wheelbox { left: 20px; top: 722px; width: 100px; height: 269px; background: #1d1d1d; border-radius: 6.26px; }
-  .wheel { position: absolute; top: 30px; width: 30px; height: 190px; border-radius: 6px; cursor: ns-resize; touch-action: none;
+  .wheelbox { left: 20px; top: 924px; width: 100px; height: 294.3px; background: #1d1d1d; border-radius: 6.26px; }
+  .wheel { position: absolute; top: 46px; width: 30px; height: 190px; border-radius: 6px; cursor: ns-resize; touch-action: none;
     background: #090909; box-shadow: inset 0 2px 6px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.08); }
   .wh-drum { position: absolute; inset: 4px 3px; border-radius: 4px; overflow: hidden; background: #262626; }
   .wh-ribs { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #3c3c3c 0 2px, #1c1c1c 2px 6px); }
@@ -297,11 +325,11 @@
     background: var(--led); box-shadow: 0 0 6px rgba(0,255,148,.75); }
   .wheel.grab .wh-mark { filter: brightness(1.25); }
   .wh-tick { position: absolute; width: 6px; height: 2px; background: #5a5a5a; border-radius: 1px; }
-  .wh-lbl { position: absolute; top: 234px; width: 46px; text-align: center; color: #8c8c8c; font-size: 11px; }
+  .wh-lbl { position: absolute; top: 252px; width: 46px; text-align: center; color: #8c8c8c; font-size: 11px; }
   .sr:focus-visible + .wheel { outline: 2px solid var(--led); outline-offset: 2px; }
 
   /* ---------- Keyboard (Mini Synth keys, 25 of them, scaled to fit) ---------- */
-  .keybed { left: 132px; top: 722px; width: 2147.84px; height: 388.24px; transform: scale(.69278); transform-origin: 0 0;
+  .keybed { left: 132px; top: 924px; width: 2147.84px; height: 388.24px; transform: scale(.75797); transform-origin: 0 0;
     background: #1d1d1d; border-radius: 6.26px; touch-action: none; }
   .key { position: absolute; cursor: pointer; }
   .key img { position: absolute; pointer-events: none; display: block; max-width: none; }
@@ -341,12 +369,12 @@
   .key.black .cap-lbl { top: 196px; left: 12px; right: 10px; font-size: 12px; color: rgba(255,255,255,.42); text-shadow: 0 -1px 0 rgba(0,0,0,.7); }
 
   /* ---------- Hint below the device ---------- */
-  .hint { margin: 18px 0 0; max-width: 1640px; width: 100%; color: rgba(0,0,0,.6); font-weight: 500; font-size: 13px; line-height: 1.6; text-align: center; }
+  .hint { margin: 18px 0 0; max-width: 1780px; width: 100%; color: rgba(0,0,0,.6); font-weight: 500; font-size: 13px; line-height: 1.6; text-align: center; }
   kbd { font: inherit; font-weight: 700; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.15); border-radius: 4px; padding: 0 5px; }
 
   /* ---------- "Non-synth" elements (account, saving): flat and minimal ---------- */
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap;
-    width: 100%; max-width: 1640px; margin: 0 0 14px; font: 500 13px/1.2 Inter, "Helvetica Neue", Arial, sans-serif; }
+    width: 100%; max-width: 1780px; margin: 0 0 14px; font: 500 13px/1.2 Inter, "Helvetica Neue", Arial, sans-serif; }
   .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .bar-status { color: rgba(0,0,0,.6); margin-right: 4px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,.14); background: rgba(255,255,255,.65);
@@ -395,6 +423,8 @@
     <button class="btn ghost" id="btnRename" type="button">Rename</button>
     <button class="btn ghost" id="btnDelete" type="button">Delete</button>
     <button class="btn ghost" id="btnShare" type="button" title="Copy a link to this sound">Share</button>
+    <button class="btn ghost" id="btnFav" type="button" title="Add to favorites (Shift + F)" aria-pressed="false">☆ Favorite</button>
+    <button class="btn ghost" id="btnFind" type="button" title="Find a preset by name or category (/)">Find…</button>
   </div>
   <div class="bar-group" id="acctGroup">
     <span class="bar-status" id="acctStatus"></span>
@@ -437,11 +467,14 @@
     <button class="kbtn" id="nextPreset" type="button" aria-label="Next preset"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 1L7.5 5L1 9Z" fill="currentColor"/></svg></button>
   </div>
 
-  <!-- Banks: A and B = factory (32 each), C = mine -->
+  <!-- Banks: A-D = factory (32 each; A/B = the medium sounds, C/D = large's own), U = mine, ★ = favorites -->
   <div class="abs tray bank-tray" role="group" aria-label="Preset bank">
-    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" aria-label="Bank A: factory presets (keys, leads, basses, pads)">A</button>
-    <button class="kbtn" id="bankB" type="button" aria-pressed="false" aria-label="Bank B: factory presets (plucks, arps, strings, effects)">B</button>
-    <button class="kbtn" id="bankC" type="button" aria-pressed="false" aria-label="Bank C: user presets">C</button>
+    <button class="kbtn on" id="bankA" type="button" aria-pressed="true" title="Factory A: keys, leads, basses, pads" aria-label="Bank A: factory presets (keys, leads, basses, pads)">A</button>
+    <button class="kbtn" id="bankB" type="button" aria-pressed="false" title="Factory B: plucks, arps, strings, effects" aria-label="Bank B: factory presets (plucks, arps, strings, effects)">B</button>
+    <button class="kbtn" id="bankC" type="button" aria-pressed="false" title="Factory C: large's own keys, leads, basses, pads" aria-label="Bank C: large factory presets (keys, leads, basses, pads)">C</button>
+    <button class="kbtn" id="bankD" type="button" aria-pressed="false" title="Factory D: large's own plucks, arps, strings, effects" aria-label="Bank D: large factory presets (plucks, arps, strings, effects)">D</button>
+    <button class="kbtn" id="bankU" type="button" aria-pressed="false" title="Your presets" aria-label="Bank U: your presets">U</button>
+    <button class="kbtn" id="bankF" type="button" aria-pressed="false" title="Favorites (Shift + F marks the current preset)" aria-label="Favorites">★</button>
   </div>
   <div class="abs bank-lbl">Bank</div>
 
@@ -454,24 +487,31 @@
 
   <!-- ===== Sound sections (saved in a preset); controls are built in JS from a short description ===== -->
   <div class="abs section" id="secOsc" style="left:516px; top:65px; width:484px; height:168px"><h2>Oscillators · Voice</h2></div>
-  <div class="abs section" id="secFilter" style="left:1012px; top:65px; width:348px; height:168px"><h2>Filter</h2></div>
+  <div class="abs section" id="secOsc3" style="left:1012px; top:65px; width:388px; height:168px"><h2>Osc 3 · FM · Unison</h2></div>
+  <div class="abs section" id="secFilter" style="left:1412px; top:65px; width:348px; height:168px"><h2>Filter</h2></div>
   <div class="abs section" id="secAmp" style="left:20px; top:253px; width:200px; height:190px"><h2>Amp Envelope</h2></div>
   <div class="abs section" id="secFenv" style="left:232px; top:253px; width:200px; height:190px"><h2>Filter Envelope</h2></div>
-  <div class="abs section" id="secLfo" style="left:444px; top:253px; width:260px; height:190px"><h2>LFO</h2></div>
-  <div class="abs section" id="secArp" style="left:716px; top:253px; width:290px; height:190px"><h2>Arpeggiator</h2></div>
-  <div class="abs section" id="secFx" style="left:1018px; top:253px; width:342px; height:190px"><h2>Effects</h2></div>
-  <div class="abs section" id="secLoop" style="left:1372px; top:65px; width:248px; height:378px"><h2>Looper</h2>
+  <div class="abs section" id="secEnv3" style="left:444px; top:253px; width:200px; height:190px"><h2>Envelope 3</h2></div>
+  <div class="abs section" id="secLfo" style="left:656px; top:253px; width:260px; height:190px"><h2>LFO</h2></div>
+  <div class="abs section" id="secLfo2" style="left:928px; top:253px; width:200px; height:190px"><h2>LFO 2</h2></div>
+  <div class="abs section" id="secFilter2" style="left:1140px; top:253px; width:260px; height:190px"><h2>Filter 2</h2></div>
+  <div class="abs section" id="secArp" style="left:1412px; top:253px; width:348px; height:190px"><h2>Arpeggiator</h2></div>
+  <div class="abs section" id="secMatrix" style="left:20px; top:455px; width:484px; height:190px"><h2>Mod Matrix</h2></div>
+  <div class="abs section" id="secFx" style="left:516px; top:455px; width:704px; height:190px"><h2>Effects Chain</h2></div>
+  <div class="abs section" id="secXY" style="left:1232px; top:455px; width:168px; height:190px"><h2>XY Pad</h2>
+    <div class="xy" id="xyPad" tabindex="0" role="group" aria-label="XY pad: cutoff (left / right) and resonance (up / down)"><b id="xyH"></b><b id="xyV"></b><i id="xyDot"></i>
+      <span style="right:6px; bottom:4px">Cutoff →</span><span style="left:6px; top:5px">↑ Reso</span></div></div>
+  <div class="abs section" id="secLoop" style="left:1412px; top:455px; width:348px; height:190px"><h2>Looper</h2>
     <div class="loop-lcd" id="loopLcd" aria-live="polite"><div class="ll-top"><span id="loopState">Empty</span><span id="loopInfo">2 bars</span></div>
       <div class="ll-big" id="loopBig">Ready</div><div class="ll-bar"><i id="loopBar"></i></div><div class="ll-beats" id="loopBeats"></div></div>
-    <div class="ctl tl" style="left:14px; top:128px"><span class="cl">Loop</span><div class="tray loop-tray">
-      <button class="kbtn sm" id="loopRec" type="button" title="Record / overdub (L)"><span class="rec-led"></span>Rec</button>
+    <div class="ctl tl" style="left:14px; top:122px"><span class="cl">Loop</span><div class="tray loop-tray">
+      <button class="kbtn sm" id="loopRec" type="button" title="Record / overdub (Shift + L)"><span class="rec-led"></span>Rec</button>
       <button class="kbtn sm" id="loopPlay" type="button" title="Play / stop the loop">Play</button>
       <button class="kbtn sm" id="loopUndo" type="button" title="Remove the last layer">Undo</button>
       <button class="kbtn sm" id="loopClear" type="button" title="Erase the loop">Clear</button></div></div>
     <div class="loop-layers" aria-label="Layers"><span class="cl">Layers</span><div class="ll-leds" id="loopLeds"></div></div>
-    <p class="loop-note">Records the synth and drums (1, 2 or 4 bars at the sequencer tempo). Press Rec again while it plays to add a layer.</p>
   </div>
-  <div class="abs section" id="secSeq" style="left:20px; top:455px; width:1600px; height:232px"><h2>Step Sequencer · Drums</h2>
+  <div class="abs section" id="secSeq" style="left:20px; top:657px; width:1740px; height:232px"><h2>Step Sequencer · Drums</h2>
     <div class="seq-steps" id="seqSteps" role="group" aria-label="Sequencer steps"></div></div>
 
   <!-- ===== Wheels + keyboard ===== -->
@@ -480,9 +520,10 @@
     <div class="wheel" data-for="bend" style="left:14px"></div>
     <input class="sr" type="range" id="modw" min="0" max="1" step="0.001" value="0" data-label="Mod wheel" aria-label="Modulation wheel (adds LFO depth)">
     <div class="wheel" data-for="modw" style="left:56px"></div>
-    <i class="wh-tick" style="left:5px; top:145px"></i><i class="wh-tick" style="left:89px; top:145px; display:none"></i>
+    <i class="wh-tick" style="left:5px; top:140px"></i><i class="wh-tick" style="left:89px; top:145px; display:none"></i>
     <span class="wh-lbl" style="left:6px">Pitch</span><span class="wh-lbl" style="left:48px">Mod</span>
   </div>
+  <div class="abs ribbon" id="ribbonEl"><input class="sr" type="range" id="ribbon" min="-1" max="1" step="0.001" value="0" data-label="Ribbon" aria-label="Ribbon (slide to bend the pitch up to an octave)"><i></i><span>Ribbon</span></div>
   <div class="abs keybed" id="keys"></div>
 </div>
 </div>
@@ -490,9 +531,9 @@
 <p class="hint">
   Play with mouse, touch or keys <kbd>A W S E D F T G Y H U J K O L P ;</kbd> (lower on the key = louder).
   Octave: <kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>Z</kbd> <kbd>X</kbd>).
-  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open.
+  Presets: <kbd>←</kbd> <kbd>→</kbd> (with <kbd>Shift</kbd>: next category), scroll over the display, click it to keep the list open. Banks A–D = factory, U = yours, ★ = favorites (<kbd>Shift</kbd> + <kbd>F</kbd> marks one); <kbd>/</kbd> = find.
   Knobs: drag up / down (<kbd>Shift</kbd> = fine), scroll, double-click = default.
-  Sequencer: <kbd>Space</kbd> play / stop, click steps to add notes and drum hits. Looper: Rec (or <kbd>Shift</kbd> + <kbd>L</kbd>).
+  Sequencer: <kbd>Space</kbd> play / stop, click steps to add notes and drum hits. Looper: Rec (or <kbd>Shift</kbd> + <kbd>L</kbd>) records 1, 2 or 4 bars of synth + drums; Rec again adds a layer. XY pad = cutoff + resonance, the ribbon above the keys bends the pitch.
   <span id="midi">MIDI: checking…</span>
 </p>
 
@@ -548,6 +589,16 @@
   </form>
 </dialog>
 
+<dialog class="dlg find-dlg" id="findDlg">
+  <form id="findForm" novalidate>
+    <h3>Find a preset</h3>
+    <p class="muted">All banks: type a name or a category, ↑ ↓ to choose, Enter to load.</p>
+    <input type="text" id="findText" autocomplete="off" placeholder="e.g. bass, sync, pad" aria-label="Search presets" aria-controls="findList">
+    <ul class="find-list" id="findList" role="listbox" aria-label="Matching presets"></ul>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Close</button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg" id="delDlg">
   <form id="delForm">
     <h3>Delete preset?</h3>
@@ -560,8 +611,8 @@
   </form>
 </dialog>
 
-<script src="presets-factory.js?v=2"></script>
-<script src="engine.js?v=1"></script>
+<script src="presets-factory.js?v=3"></script>
+<script src="engine.js?v=2"></script>
 <script src="../shared/vendor/supabase/supabase.js"></script>
 <script src="../shared/config.js"></script>
 <script>window.SYNTH_MODEL = 'large';</script>
@@ -576,7 +627,7 @@
 /* ============================================================
    0. Scaling the device to the window width
    ============================================================ */
-const DEV_W = 1640, DEV_H = 1018;
+const DEV_W = 1780, DEV_H = 1245;
 function fit() {
   const s = Math.min(1, (document.documentElement.clientWidth - 32) / DEV_W);
   document.getElementById('device').style.transform = `scale(${s})`;
@@ -614,7 +665,7 @@ const UI = {
     const d = o.d || 40;
     return `<div class="ctl" style="${pos(o)}; width:${o.w || d + 22}px">
       <input class="sr" type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step || 'any'}" value="${o.value}" ${attrs(o)} aria-label="${o.long || o.label}">
-      <div class="kn" data-for="${o.id}" style="--d:${d}px"></div><span class="cl">${o.label}</span></div>`;
+      <div class="kn" data-for="${o.id}" style="--d:${d}px"></div>${o.label ? `<span class="cl">${o.label}</span>` : ''}</div>`;
   },
   fader(o) {  // vertical fader (envelopes)
     return `<div class="ctl" style="${pos(o)}; width:46px">
@@ -643,14 +694,22 @@ const UI = {
   },
   names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
   divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
+  mini(o) {   // small on / off switch squeezed into a label row
+    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}">${o.text}</label></div>`;
+  },
+  text(o) { return `<span class="mx-src" style="${pos(o)}">${o.text}</span>`; },
 };
 
 const WAVES = [['sawtooth', ICON.sawtooth, 'Saw'], ['pulse', ICON.pulse, 'Pulse'], ['triangle', ICON.triangle, 'Triangle'], ['sine', ICON.sine, 'Sine']];
+const MX_ROWS = [['lfo2', 'LFO 2'], ['env3', 'Env 3'], ['modw', 'Mod wheel'], ['vel', 'Velocity']];
+const MX_DSTS = ['pitch', 'osc2', 'cutoff', 'filt2', 'pw', 'fm', 'amp'];
+const MX_DST_NAMES = ['Pitch', 'Osc 2', 'Cutoff', 'Filt 2', 'PW', 'FM', 'Amp'];
 const PANEL = {
   secOsc: [
     { t: 'radios', name: 'wave1', label: 'Osc 1', long: 'Osc 1 wave', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'radios', name: 'wave2', label: 'Osc 2', long: 'Osc 2 wave', x: 14, y: 84, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'names', x: 14, y: 140, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
+    { t: 'mini', id: 'sync', text: 'Sync', long: 'Sync osc 2 to osc 1', x: 150, y: 82 },
     { t: 'knob', id: 'pw', label: 'Width', long: 'Pulse width', min: 0.05, max: 0.5, value: 0.5, x: 200, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 260, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'detune', label: 'Detune', min: 0, max: 50, step: 1, value: 8, x: 320, y: 28, d: 38, w: 60 },
@@ -660,6 +719,17 @@ const PANEL = {
     { t: 'divider', x: 388 },
     { t: 'sw', id: 'mono', label: 'Voice', off: 'Poly', onText: 'Mono', long: 'Voice mode', x: 396, y: 28, w: 76, stack: 1 },
     { t: 'knob', id: 'glide', label: 'Glide', min: 0, max: 1, value: 0, curve: 'sq', x: 396, y: 94, d: 38, w: 76 },
+  ],
+  secOsc3: [
+    { t: 'radios', name: 'osc3Wave', label: 'Osc 3', long: 'Osc 3 wave', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
+    { t: 'names', x: 14, y: 82, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
+    { t: 'radios', name: 'unison', label: 'Unison', long: 'Unison voices', x: 14, y: 104, value: '1', small: 1, bw: 34,
+      opts: [['1', '1', 'Off (1 voice)'], ['2', '2', '2 detuned voices'], ['4', '4', '4 detuned voices']] },
+    { t: 'knob', id: 'osc3', label: 'Interval', long: 'Osc 3 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 200, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'osc3Lvl', label: 'Level', long: 'Osc 3 level', min: 0, max: 1, value: 0, x: 260, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'fmAmt', label: 'FM', long: 'FM amount (osc 3 → osc 1 + 2)', min: 0, max: 1, value: 0, curve: 'sq', x: 320, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'osc3Fine', label: 'Fine', long: 'Osc 3 fine tune', min: -50, max: 50, step: 1, value: 0, bipolar: 1, x: 200, y: 94, d: 38, w: 60 },
+    { t: 'knob', id: 'uniSpread', label: 'Spread', long: 'Unison spread', min: 0, max: 50, step: 1, value: 15, x: 260, y: 94, d: 38, w: 60 },
   ],
   secFilter: [
     { t: 'radios', name: 'ftype', label: 'Type', long: 'Filter type', x: 14, y: 28, value: 'lowpass', small: 1,
@@ -674,6 +744,23 @@ const PANEL = {
     x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0.7, R: 0.4 }) })),
   secFenv: ['Attack', 'Decay', 'Sustain', 'Release'].map((n, i) => ({ t: 'fader', id: 'f' + n[0], label: n, long: 'Filter env ' + n.toLowerCase(),
     x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0, R: 0.4 }) })),
+  secEnv3: ['Attack', 'Decay', 'Sustain', 'Release'].map((n, i) => ({ t: 'fader', id: 'e' + n[0], label: n, long: 'Env 3 ' + n.toLowerCase(),
+    x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.5, S: 0, R: 0.5 }) })),
+  secLfo2: [
+    { t: 'radios', name: 'lfo2Shape', label: 'Shape', long: 'LFO 2 shape', x: 14, y: 28, value: 'sine',
+      opts: [['sine', ICON.sine, 'Sine'], ['triangle', ICON.triangle, 'Triangle'], ['square', ICON.square, 'Square'], ['sawtooth', ICON.sawtooth, 'Saw']] },
+    { t: 'toggles', label: 'Clock', x: 14, y: 90, items: [{ id: 'lfo2Sync', text: 'Sync', long: 'LFO 2 sync to tempo', w: 46 }] },
+    { t: 'knob', id: 'lfo2Rate', label: 'Rate', long: 'LFO 2 rate', min: 0.05, max: 20, value: 2, curve: 'exp', x: 112, y: 84, d: 40, w: 70 },
+  ],
+  secFilter2: [
+    { t: 'radios', name: 'fRoute', label: 'Routing', long: 'Filter 2 routing', x: 14, y: 28, value: 'off', small: 1, bw: 50,
+      opts: [['off', 'Off', 'Filter 2 off'], ['series', 'Series', 'Filter 1 → filter 2'], ['parallel', 'Para', 'Filters side by side']] },
+    { t: 'radios', name: 'f2type', label: 'Type', long: 'Filter 2 type', x: 14, y: 82, value: 'lowpass', small: 1,
+      opts: [['lowpass', 'LP', 'Low-pass'], ['highpass', 'HP', 'High-pass'], ['bandpass', 'BP', 'Band-pass']] },
+    { t: 'toggles', label: 'Follow', x: 14, y: 136, items: [{ id: 'f2Env', text: 'Env + LFO', long: 'Filter envelope and LFO move filter 2 too', w: 74, on: 1 }] },
+    { t: 'knob', id: 'cutoff2', label: 'Cutoff', long: 'Filter 2 cutoff', min: 40, max: 16000, value: 1200, curve: 'exp', x: 142, y: 82, d: 40, w: 56 },
+    { t: 'knob', id: 'reso2', label: 'Reso', long: 'Filter 2 resonance', min: 0.1, max: 20, value: 1, x: 198, y: 82, d: 40, w: 56 },
+  ],
   secLfo: [
     { t: 'radios', name: 'lfoShape', label: 'Shape', long: 'LFO shape', x: 14, y: 28, value: 'sine',
       opts: [['sine', ICON.sine, 'Sine'], ['triangle', ICON.triangle, 'Triangle'], ['square', ICON.square, 'Square'], ['sawtooth', ICON.sawtooth, 'Saw']] },
@@ -691,18 +778,32 @@ const PANEL = {
       opts: [['up', 'Up'], ['down', 'Down'], ['updown', 'U/D', 'Up and down'], ['random', 'Rnd', 'Random']] },
     { t: 'radios', name: 'arpRange', label: 'Octaves', long: 'Arp range', x: 14, y: 136, value: '1', small: 1, bw: 28,
       opts: [['1', '1', '1 octave'], ['2', '2', '2 octaves'], ['3', '3', '3 octaves']] },
-    { t: 'knob', id: 'arpTempo', label: 'Tempo', min: 60, max: 200, step: 1, value: 120, x: 206, y: 80, d: 34, w: 70 },
-    { t: 'knob', id: 'arpGate', label: 'Gate', long: 'Arp gate length', min: 0.1, max: 1, value: 0.5, x: 206, y: 134, d: 34, w: 70 },
+    { t: 'knob', id: 'arpTempo', label: 'Tempo', min: 60, max: 200, step: 1, value: 120, x: 262, y: 80, d: 34, w: 70 },
+    { t: 'knob', id: 'arpGate', label: 'Gate', long: 'Arp gate length', min: 0.1, max: 1, value: 0.5, x: 262, y: 134, d: 34, w: 70 },
   ],
-  secFx: [
-    ...[['cho', 'Chorus', [['Rate', 0.1, 6, 0.8, 'exp'], ['Depth', 0, 1, 0.5], ['Mix', 0, 1, 0.4]], false],
-        ['dly', 'Delay', [['Time', 0.05, 1.2, 0.3], ['Feedback', 0, 0.9, 0.35, null, 'Fb'], ['Mix', 0, 1, 0.2]], true],
-        ['rev', 'Reverb', [['Size', 0.3, 8, 2, 'exp'], ['Tone', 0, 1, 0.6], ['Mix', 0, 1, 0.2]], true]]
-      .flatMap(([pre, name, ks, on], r) => [
-        { t: 'toggles', x: 14, y: 34 + r * 52, items: [{ id: pre + 'On', text: name, long: name, w: 64 }].map(it => ({ ...it, on })) },
-        ...ks.map(([k, min, max, value, curve], i) => ({ t: 'knob', id: pre + (k === 'Feedback' ? 'Fb' : k), label: k, long: `${name} ${k.toLowerCase()}`,
-          min, max, value, curve, x: 96 + i * 78, y: 28 + r * 52, d: 30, w: 70 })),
-      ]),
+  secMatrix: [
+    { t: 'names', x: 128, y: 28, w: 44, items: MX_DST_NAMES },
+    ...MX_ROWS.flatMap(([src, name], r) => [
+      { t: 'text', x: 14, y: 52 + r * 36, text: name },
+      { t: 'knob', id: 'mxAmt' + src[0].toUpperCase() + src.slice(1), label: '', long: name + ' amount', min: -1, max: 1, value: 0.5, bipolar: 1, x: 76, y: 44 + r * 36, d: 26, w: 44 },
+      { t: 'toggles', x: 128, y: 43 + r * 36, items: MX_DSTS.map((d, i) => ({ id: `mx-${src}-${d}`, text: '', long: `${name} → ${MX_DST_NAMES[i]}`, w: 44 })) },
+    ]),
+  ],
+  secFx: [   // effects chain, left to right and top to bottom: drive → chorus / phaser → delay → reverb
+    ...[['fxDrv', 'Drive', [['fxDrv', 'Amount', 0, 1, 0.4], ['fxDrvTone', 'Tone', 0, 1, 0.6], ['fxDrvMix', 'Mix', 0, 1, 1]], false],
+        ['cho', 'Mod FX', [['choRate', 'Rate', 0.1, 6, 0.8, 'exp'], ['choDepth', 'Depth', 0, 1, 0.5], ['choMix', 'Mix', 0, 1, 0.4]], false],
+        ['dly', 'Delay', [['dlyTime', 'Time', 0.05, 1.2, 0.3], ['dlyFb', 'Feedback', 0, 0.9, 0.35], ['dlyMix', 'Mix', 0, 1, 0.2]], true],
+        ['rev', 'Reverb', [['revSize', 'Size', 0.3, 8, 2, 'exp'], ['revTone', 'Tone', 0, 1, 0.6], ['revMix', 'Mix', 0, 1, 0.2]], true]]
+      .flatMap(([pre, name, ks, on], n) => {
+        const x0 = 14 + (n % 2) * 348, y0 = 28 + Math.floor(n / 2) * 82;
+        return [
+          { t: 'toggles', x: x0, y: y0 + 6, items: [{ id: pre + 'On', text: name, long: name === 'Mod FX' ? 'Chorus / phaser' : name, w: 64, on }] },
+          ...ks.map(([id, k, min, max, value, curve], i) => ({ t: 'knob', id, label: k, long: `${name} ${k.toLowerCase()}`,
+            min, max, value, curve, x: x0 + 84 + i * 76, y: y0, d: 30, w: 70 })),
+        ];
+      }),
+    { t: 'radios', name: 'modType', x: 362, y: 72, value: 'chorus', small: 1, bw: 30,
+      opts: [['chorus', 'Cho', 'Chorus'], ['phaser', 'Pha', 'Phaser']] },
   ],
   secSeq: [   // pattern settings; the steps themselves are drawn in #seqSteps (section 5b)
     { t: 'toggles', label: 'Transport', x: 14, y: 28, items: [{ id: 'seqOn', text: 'Play', long: 'Sequencer play (Space)', w: 46 }, { id: 'seqRec', text: 'Rec', long: 'Step record (play keys to fill steps)', w: 40 }] },
@@ -721,9 +822,9 @@ const PANEL = {
       ({ t: 'toggles', x: 318, y: 102 + r * 30, items: [{ id, text, long: text + ' track (click a step to add a hit)', w: 56, on: 1 }] })),
   ],
   secLoop: [
-    { t: 'radios', name: 'loopBars', label: 'Bars', long: 'Loop length', x: 14, y: 250, value: '2', small: 1, bw: 34,
+    { t: 'radios', name: 'loopBars', label: 'Bars', long: 'Loop length', x: 238, y: 28, value: '2', small: 1, bw: 28,
       opts: [['1', '1', '1 bar'], ['2', '2', '2 bars'], ['4', '4', '4 bars']] },
-    { t: 'knob', id: 'loopLvl', label: 'Level', long: 'Loop level', min: 0, max: 1.2, value: 0.9, x: 162, y: 196, d: 40, w: 66 },
+    { t: 'knob', id: 'loopLvl', label: 'Level', long: 'Loop level', min: 0, max: 1.2, value: 0.9, x: 238, y: 80, d: 34, w: 60 },
   ],
 };
 // Envelope fader ranges (times on an exponential curve: fine control of short times)
@@ -786,6 +887,10 @@ const sec = v => v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(2) + ' s';
 const pct = v => Math.round(v * 100) + '%';
 const hz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : Math.round(v) + ' Hz';
 const st = v => (v > 0 ? '+' : '') + Math.round(v) + ' st';
+// Synced LFO: the Rate knob picks a note value (same table as the engine)
+const LFO_DIVS = [['1/1', 4], ['1/2', 2], ['1/4', 1], ['1/8', 0.5], ['1/16', 0.25]];
+const lfoDivOf = rate => LFO_DIVS[Math.round(clamp(Math.log(rate / 0.05) / Math.log(20 / 0.05)) * (LFO_DIVS.length - 1))];
+const lfoDiv = () => lfoDivOf(val('lfoRate'));
 const fmt = {
   volume: pct, pw: v => Math.round(v * 100) + '%' + (v >= 0.495 ? ' (square)' : ''), osc2: st, detune: v => Math.round(v) + ' ct',
   oscMix: v => `${Math.round((1 - v) * 50)} / ${Math.round((1 + v) * 50)}`, sub: pct, noise: pct,
@@ -793,7 +898,13 @@ const fmt = {
   fenv: v => Math.abs(v) < 1 ? 'Off' : (v > 0 ? '+' : '−') + (Math.abs(v) / 1200).toFixed(1) + ' oct',
   aA: sec, aD: sec, aS: pct, aR: sec, fA: sec, fD: sec, fS: pct, fR: sec,
   lfoRate: v => chk('lfoSync') ? lfoDiv()[0] + ' note' : (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' Hz', lfoDepth: pct,
-  arpTempo: v => Math.round(v) + ' BPM', arpGate: pct, seqGate: pct, seqSwing: v => Math.round(v / 0.7 * 100) + '%', drumLvl: pct, loopLvl: pct,
+  arpTempo: v => Math.round(v) + ' BPM', arpGate: pct, osc3: st, osc3Lvl: pct, fmAmt: pct, osc3Fine: v => (v > 0 ? '+' : '') + Math.round(v) + ' ct', uniSpread: v => Math.round(v) + ' ct',
+  cutoff2: hz, reso2: v => v.toFixed(1), eA: sec, eD: sec, eS: pct, eR: sec,
+  lfo2Rate: v => chk('lfo2Sync') ? lfoDivOf(v)[0] + ' note' : (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' Hz',
+  mxAmtLfo2: v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%', mxAmtEnv3: v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%',
+  mxAmtModw: v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%', mxAmtVel: v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%',
+  fxDrv: pct, fxDrvTone: pct, fxDrvMix: pct, ribbon: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 12).toFixed(1) + ' st',
+  seqGate: pct, seqSwing: v => Math.round(v / 0.7 * 100) + '%', drumLvl: pct, loopLvl: pct,
   choRate: v => v.toFixed(2) + ' Hz', choDepth: pct, choMix: pct,
   dlyTime: v => Math.round(v * 1000) + ' ms', dlyFb: pct, dlyMix: pct,
   revSize: v => v.toFixed(1) + ' s', revTone: pct, revMix: pct,
@@ -905,12 +1016,65 @@ document.querySelectorAll('#device .section input[type=radio], #device .section 
     if (inp.id === 'arpOn' && !inp.checked) arpReset();
     if (inp.id === 'arpHold' && !inp.checked) Engine.unlatch();
     if (inp.id === 'lfoSync' || inp.name === 'lfoDest') $('lfoRate')._draw();
+    if (inp.id === 'lfo2Sync') $('lfo2Rate')._draw();
     applyParams();
     if (inp.closest('#secSeq, #secLoop')) seqControl(inp);
     if (!loading) lcdParam(inp.dataset.label, switchText(inp));
   });
 });
-$('arpTempo').addEventListener('input', () => { if (chk('lfoSync')) applyParams(); });
+$('arpTempo').addEventListener('input', () => { if (chk('lfoSync') || chk('lfo2Sync')) applyParams(); });
+
+/* XY pad: left / right = cutoff, up / down = resonance (it moves the two knobs, so presets keep the values) */
+(function initXY() {
+  const pad = $('xyPad'), dot = $('xyDot'), h = $('xyH'), v = $('xyV'), cx = $('cutoff'), ry = $('reso');
+  const draw = () => {
+    const x = toFrac(cx) * 100, y = (1 - toFrac(ry)) * 100;
+    dot.style.left = x + '%'; dot.style.top = y + '%';
+    h.style.cssText = `left:0; right:0; top:${y}%; height:1px`; v.style.cssText = `top:0; bottom:0; left:${x}%; width:1px`;
+  };
+  const setFrom = e => {
+    const r = pad.getBoundingClientRect();
+    cx.value = fromFrac(cx, (e.clientX - r.left) / r.width); cx.dispatchEvent(new Event('input'));
+    ry.value = fromFrac(ry, 1 - (e.clientY - r.top) / r.height); ry.dispatchEvent(new Event('input'));
+    lcdParam('Cutoff · Resonance', fmtVal(cx) + ' · ' + fmtVal(ry), [toFrac(cx), 0.01]);
+  };
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); pad.focus({ preventScroll: true });
+    pad.setPointerCapture(e.pointerId); setFrom(e);
+    const move = ev => setFrom(ev);
+    const up = () => { pad.removeEventListener('pointermove', move); pad.removeEventListener('pointerup', up); pad.removeEventListener('pointercancel', up); };
+    pad.addEventListener('pointermove', move); pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  });
+  pad.addEventListener('keydown', e => {   // arrows: ← → cutoff, ↑ ↓ resonance
+    const d = { ArrowLeft: [cx, -1], ArrowRight: [cx, 1], ArrowUp: [ry, 1], ArrowDown: [ry, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    d[0].value = fromFrac(d[0], toFrac(d[0]) + d[1] * (e.shiftKey ? 0.005 : 0.03)); d[0].dispatchEvent(new Event('input'));
+  });
+  cx.addEventListener('input', draw); ry.addEventListener('input', draw);
+  draw();
+  window.xyDraw = draw;
+})();
+
+/* Ribbon above the keys: touch and slide left / right to bend the pitch (up to ±12 semitones from where you touched);
+   it springs back to the middle when you let go */
+(function initRibbon() {
+  const el = $('ribbonEl'), inp = $('ribbon'), mark = el.querySelector('i');
+  const set = x => { inp.value = clamp(x, -1, 1); applyParams(); };
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId); el.classList.add('on');
+    const r = el.getBoundingClientRect(), x0 = e.clientX;
+    const place = ev => { mark.style.left = clamp((ev.clientX - r.left) / r.width) * 100 + '%'; };
+    place(e);
+    const move = ev => { place(ev); set((ev.clientX - x0) / (r.width / 4)); lcdParam('Ribbon', fmtVal(inp)); };
+    const up = () => {
+      el.classList.remove('on'); set(0);
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+})();
 
 /* Pitch wheel (springs back to the middle) and mod wheel (stays where you leave it) */
 function initWheel(id, spring) {
@@ -1049,7 +1213,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   const k = keyName(e);
   if (k === 'z' || k === 'x') { setOctave(octave + (k === 'x' ? 1 : -1)); saveSettingsSoon(); return; }
-  if (k === 'l' && e.shiftKey) return;                 // Shift + L = looper Rec
+  if ((k === 'l' || k === 'f') && e.shiftKey) return;  // Shift + L = looper Rec, Shift + F = favorite
   if (k in KEYMAP && !held.has(k)) { held.add(k); noteOn(baseNote() + KEYMAP[k], 0.85); }
 });
 addEventListener('keyup', e => {
@@ -1341,14 +1505,30 @@ const fromCode = () => (window.FACTORY_PRESETS || []).map(p => ({ ...p, factory:
 const factory = fromCode();
 let mine = [];
 let bank = 'A';
-const BANKS = ['A', 'B', 'C'];
-const bankPos = { A: 0, B: 0, C: 0 };
+const BANKS = ['A', 'B', 'C', 'D', 'U', 'F'];   // U = user presets, F = favorites
+const bankPos = { A: 0, B: 0, C: 0, D: 0, U: 0, F: 0 };
+// Favorites: preset keys ('f:<slug>' / 'u:<id>'), kept in this browser and in the account settings
+const FAV_KEY = 'orangeSqueezer.large.favs';
+let favs = new Set((() => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; } })());
 let presets = [];
 let shared = null;                             // name + category of a preset opened from a shared link
 let cur = 0, dirty = false;
 
 const keyOf = p => p.factory ? 'f:' + p.slug : 'u:' + p.id;
-const bankList = b => b === 'C' ? mine : factory.filter(p => p.bank === b);
+const bankList = b => b === 'U' ? mine : b === 'F' ? [...factory, ...mine].filter(p => favs.has(keyOf(p))) : factory.filter(p => p.bank === b);
+const bankOf = p => p.factory ? p.bank : 'U';
+function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} saveSettingsSoon(); }
+function toggleFav() {
+  const p = presets[cur];
+  if (!p) return;
+  const k = keyOf(p), on = !favs.has(k);
+  on ? favs.add(k) : favs.delete(k);
+  saveFavs();
+  if (bank === 'F') { rebuildList(on ? k : null); if (!presets.length) { dirty = false; } }
+  render();
+  lcdMessage(on ? 'Added to favorites' : 'Removed from favorites');
+}
+$('btnFav').addEventListener('click', toggleFav);
 function rebuildList(keepKey) {
   mine.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   presets = bankList(bank);
@@ -1380,7 +1560,7 @@ function applyPreset(p) {
   PARAM_RANGES.forEach(id => { $(id).value = P[id]; $(id)._draw(); });
   PARAM_RADIOS.forEach(n => { const r = document.querySelector(`input[name="${n}"][value="${P[n]}"]`); if (r) r.checked = true; });
   PARAM_CHECKS.forEach(id => $(id).checked = !!+P[id]);
-  $('lfoRate')._draw();
+  $('lfoRate')._draw(); $('lfo2Rate')._draw(); if (window.xyDraw) xyDraw();
   if (arpWas !== chk('arpOn') || monoWas !== chk('mono')) { releaseAll(); arpReset(); }
   applyParams();
   loading = false;
@@ -1410,20 +1590,24 @@ function lcdMessage(text) {
 function render() {
   const p = presets[cur], disp = $('display');
   const pad = n => String(n).padStart(2, '0');
-  $('pBank').textContent = bank === 'C' ? 'User C' : 'Factory ' + bank;
+  $('pBank').textContent = bank === 'U' ? 'User' : bank === 'F' ? 'Favorites' : 'Factory ' + bank;
+  const fav = !!(p && favs.has(keyOf(p)));
+  $('btnFav').textContent = fav ? '★ Favorite' : '☆ Favorite';
+  $('btnFav').setAttribute('aria-pressed', fav);
+  $('btnFav').disabled = !p;
   if (p) {
     $('pNum').textContent = pad(cur + 1) + '/' + pad(presets.length);
     $('pCat').textContent = shared ? shared.category : p.category;
-    $('pName').textContent = shared ? shared.name : p.name;
+    $('pName').textContent = (shared ? shared.name : p.name) + (fav && !shared ? ' ★' : '');
     $('pDirty').hidden = !dirty;
     disp.setAttribute('aria-label', `Preset ${p.name}${dirty ? ' (modified)' : ''}, ${p.category}, ${cur + 1} of ${presets.length}. Browse presets`);
   } else {
-    const empty = !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank C';
+    const empty = bank === 'F' ? 'No favorites yet' : !cloudReady ? 'No user presets' : user ? 'No presets yet' : 'Sign in for bank U';
     $('pNum').textContent = '00/00';
-    $('pCat').textContent = user ? 'Save as…' : '';
+    $('pCat').textContent = bank === 'F' ? 'Shift + F' : user ? 'Save as…' : '';
     $('pName').textContent = empty;
     $('pDirty').hidden = true;
-    disp.setAttribute('aria-label', `Bank C: ${empty}. Browse presets`);
+    disp.setAttribute('aria-label', `Bank ${bank}: ${empty}. Browse presets`);
   }
   const own = !!(p && !p.factory && user);
   $('btnSave').disabled = !cloudReady;
@@ -1502,7 +1686,55 @@ $('display').addEventListener('pointerleave', () => { overDisplay = false; armPe
 $('display').addEventListener('click', () => setBrowse(browse === 'hold' ? 'off' : 'hold'));
 $('display').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBrowse(browse === 'hold' ? 'off' : 'hold'); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && browse !== 'off' && !typing(e)) setBrowse('off'); });
-addEventListener('pointerdown', e => { if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray')) setBrowse('off'); });
+addEventListener('pointerdown', e => { if (browse !== 'off' && !e.target.closest('#display, .bank-tray, .arrow-tray, #btnFav')) setBrowse('off'); });
+
+/* Find: search every bank by name or category */
+let findHits = [], findSel = 0;
+function findRender() {
+  const q = $('findText').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+  const all = [...factory, ...mine];
+  findHits = all.filter(p => { const t = (p.name + ' ' + p.category + ' ' + bankOf(p)).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 200);
+  findSel = Math.max(0, Math.min(findSel, findHits.length - 1));
+  const ul = $('findList');
+  ul.textContent = '';
+  if (!findHits.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'No presets match.'; ul.appendChild(li); return; }
+  findHits.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = i === findSel ? 'sel' : '';
+    li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === findSel);
+    li.innerHTML = '<span class="fb"></span><span class="fn"></span><span class="fs"></span><span class="fc"></span>';
+    li.children[0].textContent = bankOf(p);
+    li.children[1].textContent = p.name;
+    li.children[2].textContent = favs.has(keyOf(p)) ? '★' : '';
+    li.children[3].textContent = p.category;
+    li.addEventListener('click', () => findLoad(i));
+    ul.appendChild(li);
+  });
+  const sel = ul.children[findSel]; if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function findLoad(i) {
+  const p = findHits[i];
+  if (!p) return;
+  const b = bank === 'F' && favs.has(keyOf(p)) ? 'F' : bankOf(p);
+  enterBank(b); rebuildList(keyOf(p));
+  applyPreset(presets[cur]);
+  saveSettingsSoon();
+  $('findDlg').close();
+  peekList();
+}
+function openFind() { findSel = 0; $('findText').value = ''; findRender(); $('findDlg').showModal(); $('findText').focus(); }
+$('btnFind').addEventListener('click', openFind);
+$('findText').addEventListener('input', () => { findSel = 0; findRender(); });
+$('findText').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); findSel = Math.max(0, Math.min(findHits.length - 1, findSel + (e.key === 'ArrowDown' ? 1 : -1))); findRender(); }
+});
+$('findForm').addEventListener('submit', e => { e.preventDefault(); findLoad(findSel); });
+// Shift + F = favorite, / = find (not while typing or in a dialog)
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e) || (e.target.closest && e.target.closest('dialog'))) return;
+  if (e.key === 'F' && e.shiftKey) { e.preventDefault(); toggleFav(); }
+  else if (e.key === '/') { e.preventDefault(); openFind(); }
+});
 
 function holdRepeat(btn, d) {
   let t1 = null, t2 = null;
@@ -1540,7 +1772,7 @@ function saveSettingsSoon() {
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(() => {
     const p = presets[cur];
-    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume'), seq: seqState() })
+    Cloud.saveSettings(user.id, { bank, lastPreset: p ? keyOf(p) : null, octave, volume: val('volume'), seq: seqState(), favs: [...favs] })
       .catch(e => console.warn('Settings not saved:', e.message));
   }, 800);
 }
@@ -1562,8 +1794,9 @@ async function setUser(u) {
       if (s.octave) setOctave(s.octave);
       if (s.volume != null) { $('volume').value = s.volume; $('volume').dispatchEvent(new Event('input')); }
       if (s.seq && !Engine.seqPlaying && !seqFromLink) seqLoad(s.seq);   // a pattern opened from a link wins
+      if (Array.isArray(s.favs)) { s.favs.forEach(k => favs.add(k)); try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} }
       const fp = factory.find(p => keyOf(p) === s.lastPreset);
-      const b = fp ? fp.bank : s.lastPreset && s.lastPreset.startsWith('u:') ? 'C' : null;
+      const b = s.bank === 'F' && favs.has(s.lastPreset) ? 'F' : fp ? fp.bank : s.lastPreset && s.lastPreset.startsWith('u:') ? 'U' : null;
       if (b && !dirty) {
         const i = bankList(b).findIndex(p => keyOf(p) === s.lastPreset);
         if (i >= 0) { enterBank(b); rebuildList(); cur = i; applyPreset(presets[i]); }
@@ -1728,7 +1961,7 @@ $('saveForm').addEventListener('submit', async e => {
       const row = await Cloud.createPreset({ name, category, params: currentParams(), format: PRESET_FORMAT });
       const p = { ...row, factory: false };
       mine.push(p);
-      enterBank('C');
+      enterBank('U');
       rebuildList(keyOf(p));
       dirty = false;
     }

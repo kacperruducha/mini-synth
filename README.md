@@ -4,7 +4,7 @@ A family of subtractive synthesizers in the browser (Web Audio API), written in 
 
 **Play it live: https://orange-squeezer.vercel.app** (deployed on Vercel from the `main` branch; every push publishes a new version).
 
-![Orange Squeezer large with the model switcher](screenshots/v3/i4-large.png)
+![Orange Squeezer large with the model switcher](screenshots/v3/i5-large-voice-matrix-fx-presets.png)
 
 ## Models
 
@@ -13,8 +13,8 @@ Pick a model from the bar above the instrument. The site opens the one you playe
 | Model | Folder | What it is |
 |---|---|---|
 | **mini** | [`mini/`](mini) | The original Mini Synth: two oscillators + sub, low-pass filter with envelope and LFO, ADSR, delay, 17 keys. |
-| **medium** | [`medium/`](medium) | The bigger sibling: two oscillators with PWM, LP / HP / BP filter (12 / 24 dB) with drive, two ADSRs, LFO with four destinations, arpeggiator, 16-step sequencer, chorus / delay / reverb, 25 keys, pitch and mod wheels, 64 factory presets. |
-| **large** | [`large/`](large) | The biggest: the medium voice with 37 keys, a drum machine (kick, snare, hat, clap), a 5-track step sequencer (synth + 4 drums, up to 32 steps, swing) and a looper (1, 2 or 4 bars in time with the sequencer, overdub layers, undo). |
+| **medium** | [`medium/`](medium) | The bigger sibling: two oscillators with PWM and hard sync, LP / HP / BP filter (12 / 24 dB) with drive, two ADSRs, LFO with four destinations, arpeggiator, 16-step sequencer, chorus / delay / reverb, 25 keys, pitch and mod wheels, 64 factory presets. |
+| **large** | [`large/`](large) | The biggest: everything in medium plus a third oscillator with FM, unison (2 or 4 voices per note), a second filter (series or parallel), a third envelope, a second LFO, a mod matrix, an effects chain (drive → chorus or phaser → delay → reverb), an XY pad and a pitch ribbon. 37 keys, a drum machine (kick, snare, hat, clap), a 5-track step sequencer (synth + 4 drums, up to 32 steps, swing) and a looper (1, 2 or 4 bars in time with the sequencer, overdub layers, undo). 128 factory presets (banks A–D), favorites and search. |
 
 Each model keeps its sound engine in its own `engine.js`, apart from the interface (`index.html`). Code used by every model lives in [`shared/`](shared): the Supabase data layer, the model switcher, fonts and key graphics.
 
@@ -42,6 +42,7 @@ Screenshots of each interface iteration: [`screenshots/v1/`](screenshots/v1), [`
 - Mouse or touch on the on-screen keys, MIDI controller (medium: pitch bend and mod wheel too)
 - Sequencer (medium, large): `Space` play / stop; click pads to turn steps on, drag a note up / down; **Rec** fills steps from the keys, **Transp** lets the keys transpose a running pattern
 - Large looper: **Rec** (or `Shift` + `L`) records 1, 2 or 4 bars, then loops; Rec again adds a layer, **Undo** removes it
+- Large presets: banks A–D = factory, U = yours, ★ = favorites (`Shift` + `F` marks the current one); **Find…** (or `/`) searches every bank
 
 ## Running locally
 
