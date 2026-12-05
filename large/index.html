@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orange Squeezer large</title>
-<link rel="stylesheet" href="../shared/models.css?v=3">
+<link rel="stylesheet" href="../shared/models.css?v=4">
 <style>
   /* Orange Squeezer large: the medium voice plus a drum machine, a 5-track step sequencer (32 steps)
      and a looper, with 37 keys; plus osc 3 / FM / unison / sync, a second filter, a mod matrix, an XY pad, a ribbon and an effects chain. Same design language (orange powder-coated body, black-framed sections,
@@ -426,7 +426,7 @@
     <button class="btn" id="btnSaveAs" type="button">Save as…</button>
     <button class="btn ghost" id="btnRename" type="button">Rename</button>
     <button class="btn ghost" id="btnDelete" type="button">Delete</button>
-    <button class="btn ghost" id="btnShare" type="button" title="Copy a link to this sound">Share</button>
+    <button class="btn ghost" id="btnShare" type="button" title="Copy a link to this sound, to send to someone">Share</button>
     <button class="btn ghost" id="btnFav" type="button" title="Add to favorites (Shift + F)" aria-pressed="false">☆ Favorite</button>
     <button class="btn ghost" id="btnFind" type="button" title="Find a preset by name or category (/)">Find…</button>
   </div>
@@ -629,7 +629,7 @@
 <script src="../shared/models.js?v=3"></script>
 <script src="../shared/vendor/lamejs/lame.min.js"></script>
 <script src="../shared/recorder.js?v=1"></script>
-<script src="../shared/share.js?v=2"></script>
+<script src="../shared/share.js?v=5"></script>
 
 <script>
 /* ============================================================
@@ -2030,11 +2030,10 @@ const SYNTH = window.SYNTH_MODEL;
 Recorder.attach({ container: $('bar'), before: $('acctGroup'), model: SYNTH, output: () => Engine.analyser,
   ensureAudio: () => { Engine.init(); if (Engine.ctx.state === 'suspended') Engine.ctx.resume(); } });
 
-$('btnShare').addEventListener('click', async () => {
+$('btnShare').addEventListener('click', () => {
   const p = presets[cur];
   const preset = { name: shared ? shared.name : p ? p.name : 'My sound', category: shared ? shared.category : p ? p.category : 'Init', params: currentParams(), seq: seqState() };
-  const ok = await ShareLink.copy(ShareLink.link(SYNTH, preset));
-  lcdMessage(ok ? 'Link copied' : 'Link ready');
+  ShareLink.share($('btnShare'), ShareLink.link(SYNTH, preset), preset.name);
 });
 
 // Opened from a shared link: load that sound as a modified preset (another model's link goes to that model)
