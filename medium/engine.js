@@ -1,5 +1,5 @@
 /* ============================================================
-   Medium Synth (Orange Squeezer medium) sound engine.
+   Medium Synth (Orange Squeezer medium) sound engine. Sync (osc 2 synced to osc 1) uses an AudioWorklet oscillator.
    Kept apart from the interface: the page sends every control value with Engine.set(params)
    and plays notes with Engine.noteOn / noteOff; the engine reports back through Engine.on callbacks.
    This seam lets the engine be replaced later (e.g. by shared DSP code for a plugin) without touching the UI.
@@ -20,6 +20,40 @@ const on = { keyState() {}, arpNote() {}, seqStep() {} };   // callbacks: key li
    Global: LFO → one gain per destination (pitch / filter / amp / pulse width), pitch wheel → every oscillator's detune.
    bus → chorus (insert, stereo) → delay (send) + reverb (send) → master → limiter → analyser → output
    ============================================================ */
+/* Hard sync: osc 2 restarts its cycle whenever osc 1 starts one (PolyBLEP saw / pulse, naive triangle / sine).
+   frequency = osc 1 (master), detune = master detune in cents, slave = osc 2 above the master in cents. */
+const SYNC_WORKLET = `const blep = (t, dt) => { if (t < dt) { t /= dt; return t + t - t * t - 1; } if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; } return 0; };
+class OSSync extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [
+    { name: 'frequency', defaultValue: 220, automationRate: 'a-rate' }, { name: 'detune', defaultValue: 0, automationRate: 'a-rate' },
+    { name: 'slave', defaultValue: 0, automationRate: 'a-rate' }, { name: 'pw', defaultValue: 0.5, automationRate: 'k-rate' },
+    { name: 'shape', defaultValue: 0, automationRate: 'k-rate' } ]; }
+  constructor() { super(); this.pm = 0; this.ps = 0; this.stopAt = Infinity; this.port.onmessage = e => { this.stopAt = e.data; }; }
+  process(inputs, outputs, p) {
+    if (currentTime > this.stopAt) return false;
+    const out = outputs[0][0], F = p.frequency, D = p.detune, S = p.slave, pw = p.pw[0], sh = Math.round(p.shape[0]);
+    const kd = D.length === 1 ? Math.pow(2, D[0] / 1200) : 0, ks = S.length === 1 ? Math.pow(2, S[0] / 1200) : 0;
+    for (let i = 0; i < out.length; i++) {
+      const fm = (F.length > 1 ? F[i] : F[0]) * (kd || Math.pow(2, D[i] / 1200));
+      const fs = fm * (ks || Math.pow(2, S[i] / 1200));
+      const dm = Math.min(fm / sampleRate, 0.5), ds = Math.min(fs / sampleRate, 0.5);
+      this.pm += dm; this.ps += ds;
+      if (this.pm >= 1) { this.pm -= 1; this.ps = this.pm * ds / dm; }
+      else if (this.ps >= 1) this.ps -= Math.floor(this.ps);
+      const t = this.ps;
+      let y;
+      if (sh === 1) y = (t < pw ? 1 : -1) + blep(t, ds) - blep((t + 1 - pw) % 1, ds);
+      else if (sh === 2) y = 4 * Math.abs(t - 0.5) - 1;
+      else if (sh === 3) y = Math.sin(2 * Math.PI * t);
+      else y = 2 * t - 1 - blep(t, ds);
+      out[i] = y;
+    }
+    return true;
+  }
+}
+registerProcessor('os-sync', OSSync);`;
+const SHAPE_ID = { sawtooth: 0, pulse: 1, triangle: 2, sine: 3 };
+let syncReady = false;
 let ctx = null;
 let bus, master, analyser, noiseBuffer, bendSrc;
 let lfo, lfoPitch, lfoFilt, lfoAmp, lfoPW;
@@ -38,6 +72,10 @@ function initAudio() {
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  try {   // hard sync oscillator (an AudioWorklet); until it loads, or without AudioWorklet, Sync does nothing
+    const url = URL.createObjectURL(new Blob([SYNC_WORKLET], { type: 'application/javascript' }));
+    ctx.audioWorklet.addModule(url).then(() => { syncReady = true; }).catch(() => {});
+  } catch (e) {}
 
   bus = G(1);
   noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -137,9 +175,9 @@ function updateVoice(v, p, t, k) {
   const S = (prm, x) => prm.setTargetAtTime(x, t, k);
   if (p.wave1 !== live.wave1) setWave(v.o1, p.wave1);
   if (p.wave2 !== live.wave2) setWave(v.o2, p.wave2);
-  if (p.osc2 !== live.osc2) oscFreqNow(v.o2, v.f * Math.pow(2, p.osc2 / 12), t, k);
-  if (p.pw !== live.pw) [v.o1, v.o2].forEach(o => S(o.dly.delayTime, p.pw / o.f));
-  if (p.detune !== live.detune) { S(v.o1.osc.detune, -p.detune); S(v.o2.osc.detune, p.detune); }
+  if (p.osc2 !== live.osc2) { if (v.o2.sync) S(v.o2.slave, p.osc2 * 100); else oscFreqNow(v.o2, v.f * Math.pow(2, p.osc2 / 12), t, k); }
+  if (p.pw !== live.pw) [v.o1, v.o2].forEach(o => o.sync ? S(o.pwP, p.pw) : S(o.dly.delayTime, p.pw / o.f));
+  if (p.detune !== live.detune) { S(v.o1.osc.detune, -p.detune); S(v.o2.osc.detune, v.o2.sync ? -p.detune : p.detune); }
   if (p.oscMix !== live.oscMix) { S(v.o1.out.gain, Math.min(1, 1 - p.oscMix)); S(v.o2.out.gain, Math.min(1, 1 + p.oscMix)); }
   if (p.sub !== live.sub) S(v.subGain.gain, p.sub * SUB_LVL);
   if (p.noise !== live.noise) S(v.noiseGain.gain, p.noise * NOISE_LVL);
@@ -150,6 +188,7 @@ function updateVoice(v, p, t, k) {
 }
 
 function setWave(o, type) {
+  if (o.sync) { o.shapeP.value = SHAPE_ID[type]; return; }
   const pulse = type === 'pulse';
   o.osc.type = pulse ? 'sawtooth' : type;
   o.a.gain.value = pulse ? 0.5 : 1;
@@ -178,18 +217,20 @@ function oscGlide(o, f, t, glide, from) {
   const pw = P.pw;
   o.f = f;
   glideTo(o.osc.frequency, f, t, glide, from);
+  if (o.sync) return;
   glideTo(o.dly.delayTime, pw / f, t, glide, from != null ? pw / from : null);
   o.pwMod.gain.setValueAtTime(1 / f, t);
 }
 function oscFreqNow(o, f, t, k) {
   o.f = f;
   o.osc.frequency.setTargetAtTime(f, t, k);
+  if (o.sync) return;
   o.dly.delayTime.setTargetAtTime(P.pw / f, t, k);
   o.pwMod.gain.setValueAtTime(1 / f, t);
 }
 function setPitch(v, f, t, glide, from) {
   v.f = f;
-  const r2 = Math.pow(2, P.osc2 / 12);
+  const r2 = v.o2.sync ? 1 : Math.pow(2, P.osc2 / 12);   // a synced osc 2 runs at osc 1's frequency; its interval is the "slave" offset
   oscGlide(v.o1, f, t, glide, from);
   oscGlide(v.o2, f * r2, t, glide, from != null ? from * r2 : null);
   glideTo(v.sub.frequency, f / 2, t, glide, from != null ? from / 2 : null);
@@ -214,7 +255,18 @@ function makeVoice(note, vel = 1, when, offAt) {
   const hooks = [], hook = (src, dst) => { src.connect(dst); hooks.push([src, dst]); };
   const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
 
-  const mkOsc = type => {
+  const mkOsc = (type, sync) => {
+    if (sync) {   // osc 2 synced to osc 1: one AudioWorklet node (frequency + detune = osc 1, slave = interval in cents)
+      const node = new AudioWorkletNode(ctx, 'os-sync', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+      const out = G(1), prm = n => node.parameters.get(n);
+      node.connect(out);
+      const osc = { frequency: prm('frequency'), detune: prm('detune'), start() {}, stop(at) { node.port.postMessage(at); } };
+      const o = { sync: true, osc, out, f, slave: prm('slave'), pwP: prm('pw'), shapeP: prm('shape') };
+      o.slave.value = P.osc2 * 100; o.pwP.value = P.pw;
+      hook(bendSrc, osc.detune); hook(lfoPitch, osc.detune);
+      setWave(o, type);
+      return o;
+    }
     const osc = ctx.createOscillator(), a = G(1), dl = ctx.createDelay(0.1), inv = G(0), out = G(1), pwMod = G(0);
     osc.connect(a).connect(out); osc.connect(dl).connect(inv).connect(out);
     hook(lfoPW, pwMod); pwMod.connect(dl.delayTime);
@@ -223,8 +275,8 @@ function makeVoice(note, vel = 1, when, offAt) {
     setWave(o, type);
     return o;
   };
-  const o1 = mkOsc(p.wave1), o2 = mkOsc(p.wave2);
-  o1.osc.detune.value = -p.detune; o2.osc.detune.value = p.detune;      // detuned against each other = "fatter"
+  const o1 = mkOsc(p.wave1), o2 = mkOsc(p.wave2, P.sync && syncReady);
+  o1.osc.detune.value = -p.detune; o2.osc.detune.value = o2.sync ? -p.detune : p.detune;      // detuned against each other = "fatter"
   o1.out.gain.value = Math.min(1, 1 - p.oscMix); o2.out.gain.value = Math.min(1, 1 + p.oscMix);
   const sub = ctx.createOscillator(); sub.type = 'square';
   hook(bendSrc, sub.detune); hook(lfoPitch, sub.detune);

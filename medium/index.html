@@ -173,6 +173,7 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.6);
     transition: background .1s, box-shadow .1s, color .1s; }
   .kbtn.sm { font-size: 10px; letter-spacing: .02em; }
+  .kbtn.mini { width: 40px; height: 16px; font-size: 9px; border-radius: 4px; }
   .kbtn svg { display: block; overflow: visible; }
   .kbtn:active, .kbtn.press { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.45); }
   .kbtn.on, .kbtn.press, input:checked + .kbtn { color: #03190e;
@@ -518,7 +519,7 @@
 </dialog>
 
 <script src="presets-factory.js?v=2"></script>
-<script src="engine.js?v=1"></script>
+<script src="engine.js?v=2"></script>
 <script src="../shared/vendor/supabase/supabase.js"></script>
 <script src="../shared/config.js"></script>
 <script>window.SYNTH_MODEL = 'medium';</script>
@@ -600,6 +601,9 @@ const UI = {
   },
   names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
   divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
+  mini(o) {   // small on / off switch squeezed into a label row
+    return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}">${o.text}</label></div>`;
+  },
 };
 
 const WAVES = [['sawtooth', ICON.sawtooth, 'Saw'], ['pulse', ICON.pulse, 'Pulse'], ['triangle', ICON.triangle, 'Triangle'], ['sine', ICON.sine, 'Sine']];
@@ -608,6 +612,7 @@ const PANEL = {
     { t: 'radios', name: 'wave1', label: 'Osc 1', long: 'Osc 1 wave', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'radios', name: 'wave2', label: 'Osc 2', long: 'Osc 2 wave', x: 14, y: 84, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'names', x: 14, y: 140, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
+    { t: 'mini', id: 'sync', text: 'Sync', long: 'Sync osc 2 to osc 1', x: 150, y: 82 },
     { t: 'knob', id: 'pw', label: 'Width', long: 'Pulse width', min: 0.05, max: 0.5, value: 0.5, x: 200, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 260, y: 28, d: 38, w: 60 },
     { t: 'knob', id: 'detune', label: 'Detune', min: 0, max: 50, step: 1, value: 8, x: 320, y: 28, d: 38, w: 60 },
@@ -731,6 +736,10 @@ const sec = v => v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(2) + ' s';
 const pct = v => Math.round(v * 100) + '%';
 const hz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : Math.round(v) + ' Hz';
 const st = v => (v > 0 ? '+' : '') + Math.round(v) + ' st';
+// Synced LFO: the Rate knob picks a note value (same table as the engine)
+const LFO_DIVS = [['1/1', 4], ['1/2', 2], ['1/4', 1], ['1/8', 0.5], ['1/16', 0.25]];
+const lfoDivOf = rate => LFO_DIVS[Math.round(clamp(Math.log(rate / 0.05) / Math.log(20 / 0.05)) * (LFO_DIVS.length - 1))];
+const lfoDiv = () => lfoDivOf(val('lfoRate'));
 const fmt = {
   volume: pct, pw: v => Math.round(v * 100) + '%' + (v >= 0.495 ? ' (square)' : ''), osc2: st, detune: v => Math.round(v) + ' ct',
   oscMix: v => `${Math.round((1 - v) * 50)} / ${Math.round((1 + v) * 50)}`, sub: pct, noise: pct,
