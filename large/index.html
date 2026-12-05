@@ -75,6 +75,7 @@
   .ctl { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 5px; }
   .ctl.tl { align-items: flex-start; gap: 4px; }
   .cl { font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .ctl.env .cl { font-size: 10px; }   /* four envelope names side by side in a 200 px section */
   .names { position: absolute; display: flex; gap: 4px; padding: 0 3px; font-size: 10px; font-weight: 700; }
   .names span { text-align: center; }
 
@@ -105,16 +106,16 @@
   .grab .knob .led { filter: brightness(1.25); box-shadow: 0 0 0 2px rgba(0,0,0,.15), 0 0 8px rgba(1,236,137,.8), 7px -4px 12px rgba(1,236,137,.6), inset 0 0 4px rgba(255,255,255,.5); }
 
   /* ---------- Vertical fader (Volume, envelopes; 42×108) ---------- */
-  .vs { position: absolute; width: 42px; height: 108px; cursor: pointer; touch-action: none; }
+  .vs { position: absolute; width: 42px; height: 128px; cursor: pointer; touch-action: none; }
   .ctl .vs { position: relative; }
   .vs .track {
-    position: absolute; left: 11px; top: 12px; width: 20px; height: 96px; border-radius: 20px;
+    position: absolute; left: 11px; top: 12px; width: 20px; height: 116px; border-radius: 20px;
     border: 1px solid transparent;
     background: linear-gradient(var(--well), var(--well)) padding-box, var(--groove-edge);
     box-shadow: inset 0 12px 16px rgba(0,0,0,.25);
   }
   .vs .slot {
-    position: absolute; left: 15px; top: 17px; width: 12px; height: 86px; border-radius: 80px;
+    position: absolute; left: 15px; top: 17px; width: 12px; height: 106px; border-radius: 80px;
     background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.09);
   }
   .vs .fill {
@@ -680,7 +681,7 @@ const UI = {
       <div class="kn" data-for="${o.id}" style="--d:${d}px"></div>${o.label ? `<span class="cl">${o.label}</span>` : ''}</div>`;
   },
   fader(o) {  // vertical fader (envelopes)
-    return `<div class="ctl" style="${pos(o)}; width:46px">
+    return `<div class="ctl env" style="${pos(o)}; width:46px">
       <input class="sr" type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step || 'any'}" value="${o.value}" ${attrs(o)} aria-label="${o.long || o.label}">
       <div class="vs" data-for="${o.id}"><div class="track"></div><div class="slot"></div><div class="fill"></div>${FADER_KNOB}</div><span class="cl">${o.label}</span></div>`;
   },
@@ -759,11 +760,11 @@ const PANEL = {
     { t: 'knob', id: 'drive', label: 'Drive', min: 0, max: 1, value: 0, x: 252, y: 84, d: 40, w: 72 },
   ],
   secAmp: ['Attack', 'Decay', 'Sustain', 'Release'].map((n, i) => ({ t: 'fader', id: 'a' + n[0], label: n, long: 'Amp ' + n.toLowerCase(),
-    x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0.7, R: 0.4 }) })),
+    x: ENV_X(200, i), y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0.7, R: 0.4 }) })),
   secFenv: ['Attack', 'Decay', 'Sustain', 'Release'].map((n, i) => ({ t: 'fader', id: 'f' + n[0], label: n, long: 'Filter env ' + n.toLowerCase(),
-    x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0, R: 0.4 }) })),
+    x: ENV_X(200, i), y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.3, S: 0, R: 0.4 }) })),
   secEnv3: ['Attack', 'Decay', 'Sustain', 'Release'].map((n, i) => ({ t: 'fader', id: 'e' + n[0], label: n, long: 'Env 3 ' + n.toLowerCase(),
-    x: 8 + i * 46, y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.5, S: 0, R: 0.5 }) })),
+    x: ENV_X(200, i), y: 32, ...ENV_RANGE(n, { A: 0.01, D: 0.5, S: 0, R: 0.5 }) })),
   secLfo2: [
     { t: 'radios', name: 'lfo2Shape', label: 'Shape', long: 'LFO 2 shape', x: 14, y: 28, value: 'sine',
       opts: [['sine', ICON.sine, 'Sine'], ['triangle', ICON.triangle, 'Triangle'], ['square', ICON.square, 'Square'], ['sawtooth', ICON.sawtooth, 'Saw']] },
@@ -845,6 +846,8 @@ const PANEL = {
     { t: 'knob', id: 'loopLvl', label: 'Level', long: 'Loop level', min: 0, max: 1.2, value: 0.9, x: 238, y: 80, d: 34, w: 60 },
   ],
 };
+// Envelope fader i (0–3) of 4, centred in equal columns across a section w px wide
+function ENV_X(w, i) { return Math.round(8 + (w - 16) / 4 * (i + .5) - 23); }
 // Envelope fader ranges (times on an exponential curve: fine control of short times)
 function ENV_RANGE(n, def) {
   const k = n[0];
@@ -968,7 +971,7 @@ function dragFraction(el, onFrac) {
   });
 }
 
-const VS_TRAVEL = 70;
+const VS_TRAVEL = 90;   // fader knob travel (px); the track is 128 high
 let loading = false;
 function initRange(input) {
   const vis = document.querySelector(`[data-for="${input.id}"]`);
@@ -1010,9 +1013,9 @@ function initRange(input) {
     draw = () => {
       const f = toFrac(input);
       knob.style.top = (1 - f) * VS_TRAVEL + 'px';
-      fill.style.height = (f > 0 ? 102 - ((1 - f) * VS_TRAVEL + 18) : 0) + 'px';
+      fill.style.height = (f > 0 ? 122 - ((1 - f) * VS_TRAVEL + 18) : 0) + 'px';
     };
-    const lo = (108 - 18 - VS_TRAVEL) / 108, hi = 90 / 108;
+    const lo = (128 - 18 - VS_TRAVEL) / 128, hi = 110 / 128;
     dragFraction(vis, f => { setValue(fromFrac(input, (f - lo) / (hi - lo))); input.focus({ preventScroll: true }); });
   }
   const fullDraw = () => { draw(); if (out) out.textContent = fmtVal(input); input.setAttribute('aria-valuetext', fmtVal(input)); };
