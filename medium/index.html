@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orange Squeezer medium</title>
-<link rel="stylesheet" href="../shared/models.css?v=1">
+<link rel="stylesheet" href="../shared/models.css?v=2">
 <style>
   /* Medium Synth: the bigger sibling of Mini Synth. Same design language (orange powder-coated body,
      black-framed sections, green LEDs, Inter), more controls: knobs, faders, switches, lit buttons, wheels.
@@ -342,8 +342,9 @@
     <button class="btn" id="btnSaveAs" type="button">Save as…</button>
     <button class="btn ghost" id="btnRename" type="button">Rename</button>
     <button class="btn ghost" id="btnDelete" type="button">Delete</button>
+    <button class="btn ghost" id="btnShare" type="button" title="Copy a link to this sound">Share</button>
   </div>
-  <div class="bar-group">
+  <div class="bar-group" id="acctGroup">
     <span class="bar-status" id="acctStatus"></span>
     <button class="btn primary" id="btnAuth" type="button">Sign in</button>
   </div>
@@ -501,6 +502,9 @@
 <!-- ?v= = file version: bump it when cloud.js changes, so browsers don't keep an old copy -->
 <script src="../shared/cloud.js?v=5"></script>
 <script src="../shared/models.js?v=1"></script>
+<script src="../shared/vendor/lamejs/lame.min.js"></script>
+<script src="../shared/recorder.js?v=1"></script>
+<script src="../shared/share.js?v=1"></script>
 
 <script>
 /* ============================================================
@@ -1038,6 +1042,7 @@ let bank = 'A';
 const BANKS = ['A', 'B', 'C'];
 const bankPos = { A: 0, B: 0, C: 0 };
 let presets = [];
+let shared = null;                             // name + category of a preset opened from a shared link
 let cur = 0, dirty = false;
 
 const keyOf = p => p.factory ? 'f:' + p.slug : 'u:' + p.id;
@@ -1066,6 +1071,7 @@ function setBank(b) {
 BANKS.forEach(b => $('bank' + b).addEventListener('click', () => { setBank(b); peekList(); }));
 
 function applyPreset(p) {
+  shared = null;
   loading = true;
   const P = { ...DEFAULTS, ...p.params };
   const arpWas = chk('arpOn'), monoWas = chk('mono');
@@ -1105,8 +1111,8 @@ function render() {
   $('pBank').textContent = bank === 'C' ? 'User C' : 'Factory ' + bank;
   if (p) {
     $('pNum').textContent = pad(cur + 1) + '/' + pad(presets.length);
-    $('pCat').textContent = p.category;
-    $('pName').textContent = p.name;
+    $('pCat').textContent = shared ? shared.category : p.category;
+    $('pName').textContent = shared ? shared.name : p.name;
     $('pDirty').hidden = !dirty;
     disp.setAttribute('aria-label', `Preset ${p.name}${dirty ? ' (modified)' : ''}, ${p.category}, ${cur + 1} of ${presets.length}. Browse presets`);
   } else {
@@ -1384,7 +1390,7 @@ function openSave(mode) {
   $('saveTitle').textContent = mode === 'rename' ? 'Rename preset' : 'Save as new preset';
   $('saveLead').textContent = mode === 'rename' ? 'Change the name or category.' : 'The current sound is saved to your account.';
   $('saveSubmit').textContent = mode === 'rename' ? 'Rename' : 'Save';
-  $('saveName').value = !p ? '' : mode === 'rename' || !p.factory ? p.name : p.name + ' (my)';
+  $('saveName').value = shared && mode !== 'rename' ? shared.name : !p ? '' : mode === 'rename' || !p.factory ? p.name : p.name + ' (my)';
   $('saveCat').value = p && SAVE_CATEGORIES.includes(p.category) ? p.category : 'Init';
   $('saveErr').textContent = '';
   $('saveDlg').showModal();
@@ -1457,6 +1463,32 @@ $('delForm').addEventListener('submit', async e => {
 /* Start */
 rebuildList();
 if (presets.length) applyPreset(presets[0]); else render();
+/* ============================================================
+   Recording (shared/recorder.js) and sharing a preset by link (shared/share.js)
+   ============================================================ */
+const SYNTH = window.SYNTH_MODEL;
+Recorder.attach({ container: $('bar'), before: $('acctGroup'), model: SYNTH, output: () => Engine.analyser,
+  ensureAudio: () => { Engine.init(); if (Engine.ctx.state === 'suspended') Engine.ctx.resume(); } });
+
+$('btnShare').addEventListener('click', async () => {
+  const p = presets[cur];
+  const preset = { name: shared ? shared.name : p ? p.name : 'My sound', category: shared ? shared.category : p ? p.category : 'Init', params: currentParams() };
+  const ok = await ShareLink.copy(ShareLink.link(SYNTH, preset));
+  lcdMessage(ok ? 'Link copied' : 'Link ready');
+});
+
+// Opened from a shared link: load that sound as a modified preset (another model's link goes to that model)
+{
+  const s = ShareLink.take();
+  if (s && s.model !== SYNTH && ['mini', 'medium', 'large'].includes(s.model)) location.replace('../' + s.model + '/?preset=' + ShareLink.encode(s.model, s));
+  else if (s) {
+    applyPreset({ params: s.params });
+    shared = { name: s.name, category: s.category };
+    dirty = true; render();
+    lcdMessage('Shared preset');
+  }
+}
+
 initCloud();
 </script>
 </body>

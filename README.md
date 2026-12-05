@@ -18,6 +18,12 @@ Pick a model from the bar above the instrument. The site opens the one you playe
 
 Each model keeps its sound engine in its own `engine.js`, apart from the interface (`index.html`). Code used by every model lives in [`shared/`](shared): the Supabase data layer, the model switcher, fonts and key graphics.
 
+## Features in every model
+
+- **Record** what you play (button or `R`) and download it as WAV or MP3.
+- **Share** a sound: the link carries the whole preset, the person who opens it hears your sound and can save it.
+- Accounts (Supabase): your own presets and settings, per model.
+
 ## Version history
 
 Each version has its own git tag. On GitHub, see **Tags** / **Releases**.
@@ -48,6 +54,8 @@ Then open http://localhost:8001/ (served from the repository folder). Accounts w
 All models share one Supabase project and one account. Project keys live in `shared/config.js` (only the public `publishable` key; data is protected by row-level security). Each preset row records the model it belongs to (`synth` column), so every model lists only its own presets. Database setup: [`SUPABASE_SETUP.md`](SUPABASE_SETUP.md), migrations: `supabase/migrations/`.
 
 ## Dependency licenses
+
+- lamejs (MP3 encoder): LGPL, `shared/vendor/lamejs/LICENSE.txt` (https://github.com/zhuker/lamejs, LAME: https://lame.sourceforge.io)
 
 - Inter (font): SIL Open Font License, `shared/vendor/inter/LICENSE.txt`
 - supabase-js: MIT, `shared/vendor/supabase/LICENSE.txt`

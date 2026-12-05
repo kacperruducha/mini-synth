@@ -388,7 +388,7 @@ function releaseAll() { [...voices.keys(), ...monoStack, ...arp.held].forEach(n 
 function unlatch() { arp.latched = []; if (!arp.held.length) arpStop(); }
 
 return {
-  set, noteOn, noteOff, releaseAll, arpReset, unlatch, on,
+  set, noteOn, noteOff, releaseAll, arpReset, unlatch, on, init: initAudio,
   get analyser() { return analyser; },
   get ctx() { return ctx; },
   get activeCount() { return active.size; },
