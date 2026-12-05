@@ -2,7 +2,7 @@
 
 A family of subtractive synthesizers in the browser (Web Audio API), written in plain HTML and JavaScript with no build step. Built during the Product Lab AI course. It started as **Mini Synth**.
 
-**Play it live: https://mini-synth-pi.vercel.app** (deployed on Vercel from the `main` branch; every push publishes a new version).
+**Play it live: https://orange-squeezer.vercel.app** (deployed on Vercel from the `main` branch; every push publishes a new version).
 
 ![Orange Squeezer medium with the model switcher](screenshots/v3/i1-model-switcher.png)
 

@@ -19,7 +19,7 @@ After changing `mini/presets-factory.js`, regenerate `002` with `node tools/seed
 
 ## 3. Sign-in
 **Authentication → URL Configuration**:
-- **Site URL**: the address of the site on Vercel (e.g. `https://mini-synth.vercel.app/`); locally `http://localhost:8001/mini-synth/` is enough
+- **Site URL**: the address of the site on Vercel (e.g. `https://orange-squeezer.vercel.app/`); locally `http://localhost:8001/mini-synth/` is enough
 - **Redirect URLs**: add `http://localhost:8001/**`, `http://localhost:8002/**` and the Vercel address with `/**` at the end
 
 This way the link in the confirmation email leads back to the synth. For testing you can also turn confirmation off
