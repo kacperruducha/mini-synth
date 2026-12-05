@@ -155,7 +155,11 @@
   .kbtn.mini { width: 40px; height: 16px; font-size: 9px; border-radius: 4px; }
   .kbtn svg { display: block; overflow: visible; }
   .kbtn:active, .kbtn.press { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.45); }
-  .kbtn.on, .kbtn.press, input:checked + .kbtn { color: #03190e;
+  /* Sub shape: two small icon buttons stacked next to the Sub knob (state = the #subSine checkbox) */
+  .subsh .tray { flex-direction: column; gap: 2px; padding: 3px; border-radius: 6px; }
+  .subsh .kbtn { width: 20px; height: 13px; border-radius: 3px; }
+  .subsh .kbtn svg { width: 13px; height: auto; }
+  .kbtn.on, .kbtn.press, input:checked + .kbtn, #subSine:not(:checked) ~ .tray .sq, #subSine:checked ~ .tray .si { color: #03190e;
     background: linear-gradient(rgb(60,255,170), rgb(0,190,110));
     box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.25), 0 0 10px rgba(1,236,137,.65); }
   .kbtn:focus-visible, input:focus-visible + .kbtn { outline: 2px solid #000; outline-offset: 2px; }
@@ -601,7 +605,11 @@ const UI = {
   },
   names(o) { return `<div class="names" style="${pos(o)}">${o.items.map(t => `<span style="width:${o.w}px">${t}</span>`).join('')}</div>`; },
   divider(o) { return `<div class="divider" style="left:${o.x}px"></div>`; },
-  hidden(o) { return `<input type="checkbox" id="${o.id}" hidden tabindex="-1">`; },   // a preset value with no control
+  subShape(o) {   // sub oscillator shape: square or sine (one checkbox, shown as two lit buttons)
+    return `<div class="ctl subsh" style="${pos(o)}"><input class="sr" type="checkbox" role="switch" id="${o.id}" data-label="Sub shape" data-off="Square" data-on="Sine" aria-label="Sub shape: sine (off = square)">`
+      + `<div class="tray"><button type="button" class="kbtn sq" data-v="0" tabindex="-1" title="Square sub">${ICON.square}</button>`
+      + `<button type="button" class="kbtn si" data-v="1" tabindex="-1" title="Sine sub">${ICON.sine}</button></div></div>`;
+  },
   mini(o) {   // small on / off switch squeezed into a label row
     return `<div class="ctl" style="${pos(o)}"><input class="sr" type="checkbox" id="${o.id}" data-label="${o.long || o.text}"><label class="kbtn sm mini" for="${o.id}" title="${o.long || o.text}"${o.w ? ` style="width:${o.w}px"` : ''}>${o.text}</label></div>`;
   },
@@ -612,14 +620,14 @@ const PANEL = {
   secOsc: [
     { t: 'radios', name: 'wave1', label: 'Wave', long: 'Oscillator wave (both oscillators)', x: 14, y: 28, opts: WAVES, value: 'sawtooth', bw: 40, bh: 26 },
     { t: 'names', x: 14, y: 84, w: 40, items: ['Saw', 'Pulse', 'Tri', 'Sine'] },
-    { t: 'hidden', id: 'subSine' },   // no switch on mini: the value only comes from presets (old Mini sounds use a sine sub)
-    { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 200, y: 28, d: 38, w: 60 },
-    { t: 'knob', id: 'detune', label: 'Detune', min: 0, max: 50, step: 1, value: 8, x: 260, y: 28, d: 38, w: 60 },
-    { t: 'knob', id: 'sub', label: 'Sub', long: 'Sub oscillator (−1 oct)', min: 0, max: 1, value: 0.3, x: 200, y: 94, d: 38, w: 60 },
-    { t: 'knob', id: 'noise', label: 'Noise', min: 0, max: 1, value: 0, x: 260, y: 94, d: 38, w: 60 },
-    { t: 'divider', x: 340 },
-    { t: 'sw', id: 'mono', label: 'Voice', off: 'Poly', onText: 'Mono', long: 'Voice mode', x: 348, y: 28, w: 76, stack: 1 },
-    { t: 'knob', id: 'glide', label: 'Glide', min: 0, max: 1, value: 0, curve: 'sq', x: 348, y: 94, d: 38, w: 76 },
+        { t: 'knob', id: 'osc2', label: 'Osc 2', long: 'Osc 2 interval', min: -24, max: 24, step: 1, value: 0, bipolar: 1, x: 196, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'detune', label: 'Detune', min: 0, max: 50, step: 1, value: 8, x: 274, y: 28, d: 38, w: 60 },
+    { t: 'knob', id: 'sub', label: 'Sub', long: 'Sub oscillator (−1 oct)', min: 0, max: 1, value: 0.3, x: 196, y: 94, d: 38, w: 60 },
+    { t: 'subShape', id: 'subSine', x: 249, y: 96 },
+    { t: 'knob', id: 'noise', label: 'Noise', min: 0, max: 1, value: 0, x: 274, y: 94, d: 38, w: 60 },
+    { t: 'divider', x: 344 },
+    { t: 'sw', id: 'mono', label: 'Voice', off: 'Poly', onText: 'Mono', long: 'Voice mode', x: 352, y: 28, w: 76, stack: 1 },
+    { t: 'knob', id: 'glide', label: 'Glide', min: 0, max: 1, value: 0, curve: 'sq', x: 352, y: 94, d: 38, w: 76 },
   ],
   secFilter: [
     { t: 'knob', id: 'cutoff', label: 'Cutoff', min: 40, max: 16000, value: 2400, curve: 'exp', x: 10, y: 30, d: 56, w: 80 },
@@ -811,6 +819,12 @@ function initRange(input) {
 document.querySelectorAll('#device input[type=range]').forEach(initRange);
 
 /* Buttons and switches: radio = one of several, checkbox = on / off */
+document.querySelectorAll('.subsh button').forEach(b => b.addEventListener('click', () => {
+  const inp = b.closest('.subsh').querySelector('input');
+  if (inp.checked === (b.dataset.v === '1')) return;
+  inp.checked = !inp.checked;
+  inp.dispatchEvent(new Event('change'));
+}));
 function switchText(inp) {
   if (inp.type === 'radio') return inp.nextElementSibling.title;
   if (inp.getAttribute('role') === 'switch') return inp.checked ? inp.dataset.on : inp.dataset.off;
