@@ -1,7 +1,7 @@
 /* ============================================================
    Mini Synth demo: "Daisy Bell (Bicycle Built for Two)", Harry Dacre 1892 (public domain).
    Melody and chords from a MusicXML score (arranged by Tom Potter, public domain, daisyfield.com).
-   record.mjs injects this script into index.html. It plays through the same functions as the keyboard
+   record.mjs injects this script into mini/index.html. It plays through the same functions as the keyboard
    (noteOn/noteOff, keys light up) and moves sliders through the hidden inputs (the sliders move).
    Structure: 4-bar intro → verse (32) → chorus (32) → second half of the chorus an octave up (16) → final chord.
    ============================================================ */
@@ -173,7 +173,7 @@
     }
   }
 
-  /* ---------- Audio: offline render with the same engine (index.html) ---------- */
+  /* ---------- Audio: offline render with the same engine (mini/engine.js) ---------- */
   const SR = 44100;
   let rendered = null;
   const setInputs = t => {
@@ -186,8 +186,8 @@
     // initAudio() creates the context via window.AudioContext → we temporarily swap it for an offline one
     const RealAC = window.AudioContext;
     window.AudioContext = function () { return new OfflineAudioContext(2, len, SR); };
-    ctx = null; initAudio(); window.AudioContext = RealAC;
-    const off = ctx, realResume = off.resume.bind(off);
+    Engine.resetContext(); Engine.init(); window.AudioContext = RealAC;
+    const off = Engine.ctx, realResume = off.resume.bind(off);
     off.resume = () => Promise.resolve();            // noteOn() calls resume(); we resume ourselves after each step
 
     // Steps of 128 samples (render quantum): events + slider updates every ~10 ms

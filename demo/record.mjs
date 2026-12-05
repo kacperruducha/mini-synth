@@ -4,7 +4,7 @@
    Requires: Google Chrome, ffmpeg (brew install ffmpeg). No window or system permissions needed.
 
    How it works:
-   1. Audio: performance.js renders the whole piece offline (OfflineAudioContext) with the engine from index.html.
+   1. Audio: performance.js renders the whole piece offline (OfflineAudioContext) with the engine from mini/engine.js.
    2. Video: for each frame k (30 fps) the page sets the interface state at time k/30 s
       (keys, sliders, waveform, octave, oscilloscope from the rendered audio) and we take a screenshot.
    3. ffmpeg joins frames and audio. Frame k = exactly k/30 s of audio, so nothing drifts. */
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const URL = process.argv[2] || 'http://localhost:8002/mini-synth/';
+const URL = process.argv[2] || 'http://localhost:8002/mini-synth/mini/';
 const WORK = process.argv[3] || join(tmpdir(), 'mini-synth-demo');
 const OUT = join(HERE, 'mini-synth-daisy-bell.mp4');
 const VIEW = { width: 1100, height: 970 }, SCALE = 1.5, FPS = 30;

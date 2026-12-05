@@ -1,6 +1,6 @@
 -- ============================================================
 -- Mini Synth: factory presets (30 in total).
--- GENERATED FILE: node tools/seed-factory.mjs (source: presets-factory.js). Do not edit by hand.
+-- GENERATED FILE: node tools/seed-factory.mjs (source: mini/presets-factory.js). Do not edit by hand.
 -- Run after 001_init.sql. Running it again updates the presets (by slug) instead of duplicating them.
 -- ============================================================
 -- Factory: is_factory = true and no owner (user_id = null)
