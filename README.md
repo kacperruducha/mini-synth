@@ -45,7 +45,7 @@ Then open http://localhost:8001/ (served from the repository folder). Accounts w
 
 ## Supabase
 
-All models share one Supabase project and one account. Project keys live in `shared/config.js` (only the public `publishable` key; data is protected by row-level security). User presets are tagged with the model they belong to. Database setup: [`SUPABASE_SETUP.md`](SUPABASE_SETUP.md), migrations: `supabase/migrations/`.
+All models share one Supabase project and one account. Project keys live in `shared/config.js` (only the public `publishable` key; data is protected by row-level security). Each preset row records the model it belongs to (`synth` column), so every model lists only its own presets. Database setup: [`SUPABASE_SETUP.md`](SUPABASE_SETUP.md), migrations: `supabase/migrations/`.
 
 ## Dependency licenses
 

@@ -1,6 +1,6 @@
 # Connecting Supabase (accounts, user presets, settings)
 
-Without this the synth works normally, just with the 30 factory presets built into the code.
+Without this the synths work normally, just with the factory presets built into the code. All Orange Squeezer models share one project and one account.
 
 ## 1. Project
 1. https://supabase.com/dashboard → **New project** (e.g. `mini-synth`, free plan).
@@ -11,9 +11,10 @@ Without this the synth works normally, just with the 30 factory presets built in
 ## 2. Database
 In **SQL Editor → New query**, run these in order (paste the whole file → **Run**):
 1. [supabase/migrations/001_init.sql](supabase/migrations/001_init.sql): `presets` and `user_settings` tables, RLS policies, privileges (GRANT).
-2. [supabase/migrations/002_factory_presets.sql](supabase/migrations/002_factory_presets.sql): 30 factory presets.
+2. [supabase/migrations/002_factory_presets.sql](supabase/migrations/002_factory_presets.sql): 30 factory presets (mini).
+3. [supabase/migrations/003_models.sql](supabase/migrations/003_models.sql): Orange Squeezer models: a `synth` column (`mini` / `medium` / `large`), preset names unique per user and model, Arp and Strings categories.
 
-Both scripts can be run again without duplicating data.
+All scripts can be run again without duplicating data.
 After changing `mini/presets-factory.js`, regenerate `002` with `node tools/seed-factory.mjs` and run it again.
 
 ## 3. Sign-in

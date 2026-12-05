@@ -499,7 +499,7 @@
 <script src="../shared/config.js"></script>
 <script>window.SYNTH_MODEL = 'medium';</script>
 <!-- ?v= = file version: bump it when cloud.js changes, so browsers don't keep an old copy -->
-<script src="../shared/cloud.js?v=4"></script>
+<script src="../shared/cloud.js?v=5"></script>
 <script src="../shared/models.js?v=1"></script>
 
 <script>
@@ -1019,7 +1019,7 @@ const PARAM_RANGES = [...document.querySelectorAll('#device .section input[type=
 const PARAM_RADIOS = [...new Set([...document.querySelectorAll('#device .section input[type=radio]')].map(i => i.name))];
 const PARAM_CHECKS = [...document.querySelectorAll('#device .section input[type=checkbox]')].map(i => i.id).filter(id => id !== 'arpHold');
 const CATEGORIES = ['Init', 'Keys', 'Lead', 'Bass', 'Pad', 'Pluck', 'Arp', 'Strings', 'FX'];   // order for Shift + ← →
-const SAVE_CATEGORIES = ['Init', 'Bass', 'Lead', 'Pad', 'Pluck', 'Keys', 'FX'];                  // allowed by the database
+const SAVE_CATEGORIES = ['Init', 'Keys', 'Lead', 'Bass', 'Pad', 'Pluck', 'Arp', 'Strings', 'FX'];   // allowed by the database (migration 003)
 const PRESET_FORMAT = 1;
 
 function currentParams() {
@@ -1212,7 +1212,7 @@ holdRepeat($('nextPreset'), 1);
 
 /* ============================================================
    9. Account and database (Supabase via cloud.js)
-   Factory presets come from code. User presets and settings are kept apart from Mini Synth's (see cloud.js).
+   Factory presets come from code. User presets and settings are kept apart from the other models' (see shared/cloud.js).
    ============================================================ */
 const Cloud = window.Cloud || { available: false, reason: 'Cloud module failed to load.' };
 const cloudReady = Cloud.available;

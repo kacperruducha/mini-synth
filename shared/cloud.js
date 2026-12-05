@@ -24,13 +24,11 @@
 
   // Supabase returns { data, error }; here we turn the error into an exception so the caller can use try/catch
   const must = r => { if (r.error) throw r.error; return r.data; };
-  const COLS = 'id, slug, name, category, params, format, is_factory';
-  // All models share one database and one account. User presets carry params.synth = model and each model
-  // lists only its own (Mini's presets saved before this tag existed have none and count as Mini's).
-  // Settings live under settings[model] in the same row (Mini's older settings sit at the top level).
+  const COLS = 'id, slug, name, category, params, format, is_factory, synth';
+  // All models share one database and one account. Each preset row has a `synth` column (mini / medium / large,
+  // migration 003) and each model lists only its own. Settings live under settings[model] in the same row
+  // (Mini's older settings sit at the top level).
   const MODEL = window.SYNTH_MODEL || 'mini';
-  const tag = params => ({ ...params, synth: MODEL });
-  const mineFilter = q => MODEL === 'mini' ? q.or('params->>synth.is.null,params->>synth.eq.mini') : q.eq('params->>synth', MODEL);
   const toPreset = row => ({ id: row.id, slug: row.slug, name: row.name, category: row.category, params: row.params, format: row.format });
 
   window.Cloud = {
@@ -58,19 +56,18 @@
 
     /* --- Presets --- */
     async factoryPresets() {
-      const rows = must(await client.from('presets').select(COLS).eq('is_factory', true).order('sort'));
+      const rows = must(await client.from('presets').select(COLS).eq('is_factory', true).eq('synth', MODEL).order('sort'));
       return rows.map(toPreset);
     },
     async myPresets(userId) {
-      const rows = must(await mineFilter(client.from('presets').select(COLS).eq('user_id', userId)).order('name'));
+      const rows = must(await client.from('presets').select(COLS).eq('user_id', userId).eq('synth', MODEL).order('name'));
       return rows.map(toPreset);
     },
     // user_id is set by the database (default auth.uid()), so nobody can save a preset as someone else
     async createPreset({ name, category, params, format }) {
-      return toPreset(must(await client.from('presets').insert({ name, category, params: tag(params), format }).select(COLS).single()));
+      return toPreset(must(await client.from('presets').insert({ name, category, params, format, synth: MODEL }).select(COLS).single()));
     },
     async updatePreset(id, fields) {
-      if (fields.params) fields = { ...fields, params: tag(fields.params) };
       return toPreset(must(await client.from('presets').update(fields).eq('id', id).select(COLS).single()));
     },
     async deletePreset(id) { must(await client.from('presets').delete().eq('id', id)); },
