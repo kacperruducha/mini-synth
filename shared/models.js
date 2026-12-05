@@ -1,8 +1,10 @@
 /* ============================================================
-   Orange Squeezer model switcher (shared by every model page).
-   Each model lives in its own folder (mini/, medium/, large/) with its own address; this bar above the
-   instrument shows all of them, marks the one you're playing and links to the others.
-   The page sets window.SYNTH_MODEL before loading this file and has a #bar element (the account bar).
+   Orange Squeezer side panel (shared by every model page).
+   Everything that belongs to the page and not to the instrument sits in one panel on the left:
+   the model switcher (each model lives in its own folder with its own address), the preset actions
+   (Save, Save as, Rename, Delete, Share, Favorite, Find), the recorder and the account.
+   The page sets window.SYNTH_MODEL before loading this file and has a #bar element (preset buttons
+   + account group); this file moves that bar into the panel and labels its parts.
    The last model you opened is remembered, and the site root (index.html) opens it next time.
    ============================================================ */
 (function () {
@@ -29,16 +31,28 @@
   // ?shot = only the instrument (no bars): used to make the thumbnails and iteration screenshots
   if (new URLSearchParams(location.search).has('shot')) { document.body.classList.add('shot'); return; }
 
+  const bar = document.getElementById('bar');
+  const side = document.createElement('aside');
+  side.className = 'side';
+  side.setAttribute('aria-label', 'Model, preset and account');
+
   const nav = document.createElement('nav');
   nav.className = 'models';
   nav.setAttribute('aria-label', 'Orange Squeezer models');
-  nav.innerHTML = `<p class="models-brand">Orange Squeezer <span>${current}</span></p>`
-    + `<ul class="models-list">${MODELS.map(card).join('')}</ul>`;
+  nav.innerHTML = `<p class="side-h">Model</p><ul class="models-list">${MODELS.map(card).join('')}</ul>`;
+  side.appendChild(nav);
 
-  const bar = document.getElementById('bar');
-  bar.before(nav);
-  // As wide as the account bar (which each page sizes to the scaled instrument)
-  const sync = () => { nav.style.width = bar.style.width || ''; };
-  new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['style'] });
-  sync();
+  // The preset buttons get a heading, so it's clear what they act on
+  const presetGroup = bar.querySelector('[aria-label="Preset"]');
+  if (presetGroup) {
+    presetGroup.classList.add('side-preset');
+    presetGroup.insertAdjacentHTML('beforebegin', '<p class="side-h">Preset</p>');
+  }
+  const acct = document.getElementById('acctGroup');
+  if (acct) acct.insertAdjacentHTML('afterbegin', '<p class="side-h">Account</p>');
+  bar.parentNode.insertBefore(side, bar);
+  side.appendChild(bar);
+  document.body.classList.add('has-side');
+  // Pages size the instrument in their resize handler; run it again now that the panel takes room
+  dispatchEvent(new Event('resize'));
 })();

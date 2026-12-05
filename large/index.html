@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orange Squeezer large</title>
-<link rel="stylesheet" href="../shared/models.css?v=2">
+<link rel="stylesheet" href="../shared/models.css?v=3">
 <style>
   /* Orange Squeezer large: the medium voice plus a drum machine, a 5-track step sequencer (32 steps)
      and a looper, with 37 keys; plus osc 3 / FM / unison / sync, a second filter, a mod matrix, an XY pad, a ribbon and an effects chain. Same design language (orange powder-coated body, black-framed sections,
@@ -626,22 +626,26 @@
 <script>window.SYNTH_MODEL = 'large';</script>
 <!-- ?v= = file version: bump it when cloud.js changes, so browsers don't keep an old copy -->
 <script src="../shared/cloud.js?v=5"></script>
-<script src="../shared/models.js?v=2"></script>
+<script src="../shared/models.js?v=3"></script>
 <script src="../shared/vendor/lamejs/lame.min.js"></script>
 <script src="../shared/recorder.js?v=1"></script>
 <script src="../shared/share.js?v=2"></script>
 
 <script>
 /* ============================================================
-   0. Scaling the device to the window width
+   0. Scaling the device to the window
    ============================================================ */
 const DEV_W = 1780, DEV_H = 1245;
 function fit() {
-  const s = Math.min(1, (document.documentElement.clientWidth - 32) / DEV_W);
+  // Fits the window: the room right of the side panel (shared/models.js), and its height too, so the keys show
+  // without scrolling. A short window doesn't shrink the instrument below half size; then the page scrolls.
+  const el = document.documentElement, side = document.querySelector('.side');
+  const besides = side && getComputedStyle(side).position === 'fixed' ? side.offsetWidth + 16 : 0;
+  const sW = (el.clientWidth - besides - 32) / DEV_W, sH = (el.clientHeight - 48) / DEV_H;
+  const s = Math.min(1, besides ? Math.max(Math.min(sW, sH), Math.min(sW, .5)) : sW);
   document.getElementById('device').style.transform = `scale(${s})`;
   const st = document.getElementById('stage');
   st.style.width = DEV_W * s + 'px'; st.style.height = DEV_H * s + 'px';
-  document.getElementById('bar').style.width = DEV_W * s + 'px';
 }
 addEventListener('resize', fit); fit();
 
